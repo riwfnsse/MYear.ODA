@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>MYear.ODA.Adapter.Informix</AssemblyName>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <Authors>Robin.zhu</Authors>
+    <Company>MYear</Company>
+    <FileVersion>3.0.3</FileVersion>
+    <RootNamespace>MYear.ODA.Adapter.Informix </RootNamespace>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Title>MYear.ODA.Adapter.Informix</Title>
+    <Copyright>Copyright © Robin.zhu 2026</Copyright>
+    <PackageId>MYear.ODA.Adapter.Informix</PackageId>
+    <PackageProjectUrl>https://gitee.com/riwfnsse/MYear.ODA</PackageProjectUrl>
+    <Description>MYear.ODA.Adapter.Informix 是 MYear.ODA ORM组件用于访问 Informix  数据库的适配器，也可以单独使用; </Description>
+    <RepositoryUrl>https://gitee.com/riwfnsse/MYear.ODA</RepositoryUrl>
+    <Version>3.0.3</Version>
+    <PackageReleaseNotes>MYear.ODA.Adapter.Informix 是 MYear.ODA ORM组件用于访问 Informix  数据库的适配器，也可以单独使用; </PackageReleaseNotes>
+    <PackageTags>orm asp.net .netcore .netstandard  Informix </PackageTags>
+    <AssemblyVersion>3.0.3</AssemblyVersion>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\README.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MYear.ODA" Version="3.0.3" />
+    <PackageReference Include="System.Data.Odbc" Version="10.0.12" />
+  </ItemGroup>
+
+</Project>

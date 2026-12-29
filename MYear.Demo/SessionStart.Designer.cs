@@ -65,7 +65,8 @@
             "Oracle",
             "Sybase",
             "SQLite",
-            "DB2"});
+            "DB2",
+            "PostgreSQL"});
             this.cbbx_database.Location = new System.Drawing.Point(114, 6);
             this.cbbx_database.Name = "cbbx_database";
             this.cbbx_database.Size = new System.Drawing.Size(121, 20);

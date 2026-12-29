@@ -1,21 +1,34 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace MYear.ODA
 {
     public static class ODAReflection
     {
+        private class ReadFieldInfo
+        {
+            public int FieldIndex = -1;
+            public string FieldName = "";
+            public Type FieldType = null;
+        }
+        public static Func<Type, Type> DBTypeToCsType;
+        /// <summary>
+        /// 按对象格式读取 DataReader 数据的态动方法缓存
+        /// </summary>
+        private static ConcurrentDictionary<string, object> CreatorsCache = new ConcurrentDictionary<string, object>();
+
         private static readonly MethodInfo IsDBNull = typeof(IDataRecord).GetMethod("IsDBNull", new Type[] { typeof(int) });
         private static readonly MethodInfo GetValue = typeof(IDataRecord).GetMethod("GetValue", new Type[] { typeof(int) });   
         private static readonly MethodInfo GetBoolean = typeof(IDataRecord).GetMethod("GetBoolean", new Type[] { typeof(int) });
         private static readonly MethodInfo GetByte = typeof(IDataRecord).GetMethod("GetByte", new Type[] { typeof(int) }); 
         private static readonly MethodInfo GetChar = typeof(IDataRecord).GetMethod("GetChar", new Type[] { typeof(int) });
-        //private static readonly MethodInfo GetDateTime = typeof(IDataRecord).GetMethod("GetDateTime", new Type[] { typeof(int) });
+        private static readonly MethodInfo GetDateTime = typeof(IDataRecord).GetMethod("GetDateTime", new Type[] { typeof(int) });
         private static readonly MethodInfo GetDecimal = typeof(IDataRecord).GetMethod("GetDecimal", new Type[] { typeof(int) });
         private static readonly MethodInfo GetDouble = typeof(IDataRecord).GetMethod("GetDouble", new Type[] { typeof(int) });
         private static readonly MethodInfo GetFloat = typeof(IDataRecord).GetMethod("GetFloat", new Type[] { typeof(int) });
@@ -25,6 +38,9 @@ namespace MYear.ODA
         private static readonly MethodInfo GetInt64 = typeof(IDataRecord).GetMethod("GetInt64", new Type[] { typeof(int) });
         private static readonly MethodInfo GetString = typeof(IDataRecord).GetMethod("GetString", new Type[] { typeof(int) });
 
+        /// <summary>
+        /// 新增读取并转换数据类型方法
+        /// </summary>
         private static readonly MethodInfo GetODADateTime = typeof(ODADataReader).GetMethod("GetODADateTime");
         private static readonly MethodInfo GetEnumDigit = typeof(ODADataReader).GetMethod("GetEnumDigit");
         private static readonly MethodInfo GetEnumString = typeof(ODADataReader).GetMethod("GetEnumString");
@@ -43,44 +59,45 @@ namespace MYear.ODA
         private static readonly MethodInfo GetTimeSpanLong = typeof(ODADataReader).GetMethod("GetTimeSpanLong");  
         private static readonly MethodInfo GetStringValue = typeof(ODADataReader).GetMethod("GetStringValue");
         private static readonly MethodInfo GetValueConvert = typeof(ODADataReader).GetMethod("GetValueConvert");
+        private static readonly MethodInfo GetCheckedInt16 = typeof(ODADataReader).GetMethod("GetCheckedInt16");
+        private static readonly MethodInfo GetCheckedInt32 = typeof(ODADataReader).GetMethod("GetCheckedInt32");
+        private static readonly MethodInfo GetCheckedInt64 = typeof(ODADataReader).GetMethod("GetCheckedInt64");
 
-        private class ReadFieldInfo
-        {
-            public int FieldIndex = -1;
-            public string FieldName = "";
-            public Type FieldType = null;
-        }
 
-        private static SafeDictionary<string, object> CreatorsCache = new SafeDictionary<string, object>();
-        public static SafeDictionary<Type, Type> DBTypeMapping { get; private set; } = new SafeDictionary<Type, Type>();
-
+        ///动态构建读取DataReader数据的方法，这是高性能读数的关键
+        ///根据模型，读一行数据生成一个实体
         public static Func<IDataReader, T> GetCreator<T>(IDataReader Reader)
         {
-            object func = null;
             Type classType = typeof(T);
-            ReadFieldInfo[]  FieldInfos = GetDataReaderFieldInfo(Reader); 
-            StringBuilder sber = new StringBuilder().Append(classType.GetHashCode());
-            for(int c = 0; c <  FieldInfos.Length; c ++)
-            {
-                sber.Append(FieldInfos[c].FieldType.Name);
-            }  
+            StringBuilder sber = new StringBuilder(); 
+            for (int i = 0; i < Reader.FieldCount; i++)
+                sber.Append(Reader.GetName(i)??"_");
+
+            sber.Append("_to_");
+            sber.Append(classType.FullName);
+            object func = null;
             if (CreatorsCache.TryGetValue(sber.ToString(), out func))
-                return (Func<IDataReader, T>)func; 
+                return (Func<IDataReader, T>)func;
+            if (classType.IsInterface || classType.IsAbstract || classType.GetConstructor(Type.EmptyTypes) == null)
+                throw new NotSupportedException("ODA cannot materialize " + classType.FullName + ": a non-abstract class with a public parameterless constructor is required.");
 
             var ppIndex = new List<ODAPropertyInfo>();
             PropertyInfo[] prptys = classType.GetProperties(BindingFlags.Instance | BindingFlags.Public);
             for (int i = 0; i < prptys.Length; i++)
             {
-                if (prptys[i].CanWrite)
+                if (prptys[i].CanWrite && prptys[i].GetIndexParameters().Length == 0)
                 {
                     ppIndex.Add(new ODAPropertyInfo(prptys[i]));
                 }
             }
             DynamicMethod method;
             if (classType.IsInterface)
-                method = new DynamicMethod("Create" + classType.Name, classType, new Type[] { typeof(IDataReader) }, classType.Module, true);
+                method = new DynamicMethod(string.Format("Create{0}_{1}", classType.Name, CreatorsCache.Count), classType, new Type[] { typeof(IDataReader) }, classType.Module, true);
             else
-                method = new DynamicMethod("Create" + classType.Name, classType, new Type[] { typeof(IDataReader) }, classType, true);
+                method = new DynamicMethod(string.Format("Create{0}_{1}", classType.Name, CreatorsCache.Count), classType, new Type[] { typeof(IDataReader) }, classType, true);
+
+
+            ReadFieldInfo[] FieldInfos = GetDataReaderFieldInfo(Reader);
             ILGenerator il = method.GetILGenerator();
             LocalBuilder result = il.DeclareLocal(classType);
             il.Emit(OpCodes.Nop);
@@ -125,33 +142,29 @@ namespace MYear.ODA
             il.Emit(OpCodes.Ldloc, result);
             il.Emit(OpCodes.Ret);
             object reator = method.CreateDelegate(typeof(Func<IDataReader, T>));
-            CreatorsCache.Add(sber.ToString(), reator);
-            GC.KeepAlive(reator);
+            CreatorsCache.TryAdd(sber.ToString(), reator); 
+            GC.KeepAlive(reator); 
             return (Func<IDataReader, T>)reator;
         }
+      
         private static ReadFieldInfo[] GetDataReaderFieldInfo(IDataReader Reader)
         {
             ReadFieldInfo[] Fields = new ReadFieldInfo[Reader.FieldCount];
             var count = Reader.FieldCount;
             for (int i = 0; i < count; i++)
             {
-                Type dbType = Reader.GetFieldType(i);
-                Type CsType;
-                //////不同数据库类型与CSharp类型对应
-                if (DBTypeMapping.TryGetValue(dbType, out CsType))
-                {
-                    Fields[i] = new ReadFieldInfo() { FieldIndex = i, FieldName = Reader.GetName(i), FieldType = CsType };
-                }
+                Type FieldType = Reader.GetFieldType(i); 
+                if (DBTypeToCsType == null)
+                    Fields[i] = new ReadFieldInfo() { FieldIndex = i, FieldName = Reader.GetName(i), FieldType = FieldType };
                 else
-                {
-                    Fields[i] = new ReadFieldInfo() { FieldIndex = i, FieldName = Reader.GetName(i), FieldType = dbType };
-                } 
+                    Fields[i] = new ReadFieldInfo() { FieldIndex = i, FieldName = Reader.GetName(i), FieldType = DBTypeToCsType.Invoke(FieldType) }; 
             }
             return Fields;
         }
         private static void BindReaderMethod(ILGenerator il, ODAPropertyInfo PptyInfo,Type FieldType)
         {
-            if (PptyInfo.UnderlyingType == FieldType)
+            ///实体字段数据类型与数据库字段数据类型能对应
+            if (PptyInfo.UnderlyingType == FieldType) 
             {
                 if (PptyInfo.UnderlyingType == typeof(bool))
                 {
@@ -167,8 +180,8 @@ namespace MYear.ODA
                 }
                 else if (PptyInfo.UnderlyingType == typeof(DateTime))
                 {
-                    // il.Emit(OpCodes.Callvirt, GetODADateTime); 
-                    il.Emit(OpCodes.Call, GetODADateTime);
+                     il.Emit(OpCodes.Callvirt, GetDateTime); 
+                    //il.Emit(OpCodes.Call, GetODADateTime);
                 }
                 else if (PptyInfo.UnderlyingType == typeof(decimal))
                 {
@@ -241,6 +254,7 @@ namespace MYear.ODA
             }
             else
             {
+                ///实体与数Rear的字段不相同，则直接转换
                 if (PptyInfo.UnderlyingType.IsEnum)
                 {
                     il.Emit(OpCodes.Ldtoken, PptyInfo.UnderlyingType);
@@ -267,12 +281,10 @@ namespace MYear.ODA
                 {
                     il.Emit(OpCodes.Call, GetUInt16);
                 }
-
                 else if (PptyInfo.UnderlyingType == typeof(DateTimeOffset) && FieldType == typeof(DateTime))
                 {
                     il.Emit(OpCodes.Call, GetDateTimeOffsetDateTime);
                 }
-
                 else if (PptyInfo.UnderlyingType == typeof(Single) && FieldType == typeof(int))
                 {
                     il.Emit(OpCodes.Call, GetSingleInt);
@@ -293,8 +305,6 @@ namespace MYear.ODA
                 {
                     il.Emit(OpCodes.Call, GetTimeSpanLong);
                 }
-
-
                 else if (PptyInfo.UnderlyingType == typeof(decimal) && FieldType == typeof(double))
                 {
                     il.Emit(OpCodes.Callvirt, GetDouble);
@@ -320,9 +330,6 @@ namespace MYear.ODA
                     il.Emit(OpCodes.Callvirt, GetInt64);
                     il.Emit(OpCodes.Newobj, typeof(decimal).GetConstructor(new Type[] { typeof(long) }));
                 }
-
-
-
                 else if (PptyInfo.UnderlyingType == typeof(double) && FieldType == typeof(decimal))
                 {
                     il.Emit(OpCodes.Callvirt, GetDecimal); 
@@ -348,8 +355,6 @@ namespace MYear.ODA
                     il.Emit(OpCodes.Callvirt, GetInt64);
                     il.Emit(OpCodes.Conv_R8);
                 }
-                
-
                 else if (PptyInfo.UnderlyingType == typeof(float) && FieldType == typeof(decimal))
                 {
                     il.Emit(OpCodes.Callvirt, GetDecimal);
@@ -375,7 +380,6 @@ namespace MYear.ODA
                     il.Emit(OpCodes.Callvirt, GetInt64);
                     il.Emit(OpCodes.Conv_R4);
                 }
-
                 else if (PptyInfo.UnderlyingType == typeof(short) && FieldType == typeof(decimal))
                 {
                     il.Emit(OpCodes.Callvirt, GetDecimal); 
@@ -383,25 +387,20 @@ namespace MYear.ODA
                 }
                 else if (PptyInfo.UnderlyingType == typeof(short) && FieldType == typeof(double))
                 {
-                    il.Emit(OpCodes.Callvirt, GetDouble);
-                    il.Emit(OpCodes.Conv_I2);
+                    il.Emit(OpCodes.Call, GetCheckedInt16);
                 }
                 else if (PptyInfo.UnderlyingType == typeof(short) && FieldType == typeof(float))
                 {
-                    il.Emit(OpCodes.Callvirt, GetFloat);
-                    il.Emit(OpCodes.Conv_I2);
+                    il.Emit(OpCodes.Call, GetCheckedInt16);
                 }
                 else if (PptyInfo.UnderlyingType == typeof(short) && FieldType == typeof(int))
                 {
-                    il.Emit(OpCodes.Callvirt, GetInt32);
-                    il.Emit(OpCodes.Conv_I2);
+                    il.Emit(OpCodes.Call, GetCheckedInt16);
                 }
                 else if (PptyInfo.UnderlyingType == typeof(short) && FieldType == typeof(long))
                 {
-                    il.Emit(OpCodes.Callvirt, GetInt64);
-                    il.Emit(OpCodes.Conv_I2);
+                    il.Emit(OpCodes.Call, GetCheckedInt16);
                 }
-
                 else if (PptyInfo.UnderlyingType == typeof(int) && FieldType == typeof(decimal))
                 {
                     il.Emit(OpCodes.Callvirt, GetDecimal); 
@@ -409,13 +408,11 @@ namespace MYear.ODA
                 }
                 else if (PptyInfo.UnderlyingType == typeof(int) && FieldType == typeof(double))
                 {
-                    il.Emit(OpCodes.Callvirt, GetDouble);
-                    il.Emit(OpCodes.Conv_I4);
+                    il.Emit(OpCodes.Call, GetCheckedInt32);
                 }
                 else if (PptyInfo.UnderlyingType == typeof(int) && FieldType == typeof(float))
                 {
-                    il.Emit(OpCodes.Callvirt, GetFloat);
-                    il.Emit(OpCodes.Conv_I4);
+                    il.Emit(OpCodes.Call, GetCheckedInt32);
                 }
                 else if (PptyInfo.UnderlyingType == typeof(int) && FieldType == typeof(short))
                 {
@@ -424,10 +421,8 @@ namespace MYear.ODA
                 }
                 else if (PptyInfo.UnderlyingType == typeof(int) && FieldType == typeof(long))
                 {
-                    il.Emit(OpCodes.Callvirt, GetInt64);
-                    il.Emit(OpCodes.Conv_I4);
+                    il.Emit(OpCodes.Call, GetCheckedInt32);
                 }
-
                 else if (PptyInfo.UnderlyingType == typeof(long) && FieldType == typeof(decimal))
                 {
                     il.Emit(OpCodes.Callvirt, GetDecimal); 
@@ -435,13 +430,11 @@ namespace MYear.ODA
                 }
                 else if (PptyInfo.UnderlyingType == typeof(long) && FieldType == typeof(double))
                 {
-                    il.Emit(OpCodes.Callvirt, GetDouble);
-                    il.Emit(OpCodes.Conv_I8);
+                    il.Emit(OpCodes.Call, GetCheckedInt64);
                 }
                 else if (PptyInfo.UnderlyingType == typeof(long) && FieldType == typeof(float))
                 {
-                    il.Emit(OpCodes.Callvirt, GetFloat);
-                    il.Emit(OpCodes.Conv_I8);
+                    il.Emit(OpCodes.Call, GetCheckedInt64);
                 }
                 else if (PptyInfo.UnderlyingType == typeof(long) && FieldType == typeof(short))
                 {
@@ -459,9 +452,10 @@ namespace MYear.ODA
                 }
                 else
                 {
+                    ///转换未知目标对象的字段属性类型
                     il.Emit(OpCodes.Ldtoken, PptyInfo.UnderlyingType);
                     il.EmitCall(OpCodes.Call, typeof(Type).GetMethod(nameof(Type.GetTypeFromHandle)), null);
-                    il.Emit(OpCodes.Call, GetValueConvert);
+                    il.Emit(OpCodes.Call, GetValueConvert); ///调用转换方法
                     if (PptyInfo.OriginType.IsValueType)
                         il.Emit(OpCodes.Unbox_Any, PptyInfo.UnderlyingType);
                     else
@@ -473,4 +467,4 @@ namespace MYear.ODA
         } 
     }
 }
- 
+

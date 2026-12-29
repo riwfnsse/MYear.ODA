@@ -1,0 +1,43 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Title>MYear</Title>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ICSharpCode.TextEditorEx" Version="1.4.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MYear.ODA.Adapter.Access\MYear.ODA.Adapter.Access.csproj" />
+    <ProjectReference Include="..\MYear.ODA.Adapter.DB2\MYear.ODA.Adapter.DB2.csproj" />
+    <ProjectReference Include="..\MYear.ODA.Adapter.MsSql\MYear.ODA.Adapter.MsSql.csproj" />
+    <ProjectReference Include="..\MYear.ODA.Adapter.MySql2\MYear.ODA.Adapter.MySql2.csproj" />
+    <ProjectReference Include="..\MYear.ODA.Adapter.MySql\MYear.ODA.Adapter.MySql.csproj" />
+    <ProjectReference Include="..\MYear.ODA.Adapter.ODBC.Informix\MYear.ODA.Adapter.Informix.csproj" />
+    <ProjectReference Include="..\MYear.ODA.Adapter.Oracle\MYear.ODA.Adapter.Oracle.csproj" />
+    <ProjectReference Include="..\MYear.ODA.Adapter.PostgreSQL\MYear.ODA.Adapter.PostgreSQL.csproj" />
+    <ProjectReference Include="..\MYear.ODA.Adapter.SQLite2\MYear.ODA.Adapter.SQLite2.csproj" />
+    <ProjectReference Include="..\MYear.ODA.Adapter.SQLite\MYear.ODA.Adapter.SQLite.csproj" />
+    <ProjectReference Include="..\MYear.ODA.Adapter.Sybase\MYear.ODA.Adapter.Sybase.csproj" />
+    <ProjectReference Include="..\MYear.ODA\MYear.ODA.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="DbType.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Resources\SQL-Mode.xshd">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Resources\SyntaxModes.xml">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

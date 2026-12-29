@@ -11,14 +11,13 @@
         ODAParameter[] GetSelectColumn(out string SubSql);
         ODAParameter[] GetUpdateSubstring(out string SubSql);
         ODAScript GetWhereSubstring(); 
-        
         ODAColumns SetParamDataType(ODAdbType ParamType);
         string GetColumnName();
         string ColumnName { get; } 
         string ColumnComment { get; } 
         bool IsRequired { get; }
         string ODAColumnName { get; }
-
+        IODACmd Cmd { get; }
 
 
         //ODAColumns SetCondition(CmdConditionSymbol Symbol, object CompareValue);

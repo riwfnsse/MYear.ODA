@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup> 
+    <OutputType>Library</OutputType>
+    <TargetFrameworks>netstandard2.0;</TargetFrameworks>
+    <AssemblyName>MYear.ODA.Adapter.MySql</AssemblyName>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <Authors>Robin.zhu</Authors>
+    <Company>MYear</Company>
+    <FileVersion>3.0.3</FileVersion>
+    <RootNamespace>MYear.ODA.Adapter.MySql</RootNamespace>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Title>MYear.ODA.Adapter.MySql</Title>
+    <Copyright>Copyright © Robin.zhu 2026</Copyright>
+    <PackageId>MYear.ODA.Adapter.MySql</PackageId>
+    <PackageProjectUrl>https://gitee.com/riwfnsse/MYear.ODA</PackageProjectUrl>
+    <Description>MYear.ODA.Adapter.MySql 是 MYear.ODA ORM组件用于访问 MySql 数据库的适配器，也可以单独使用;功能与 MYear.ODA.Adapter.MySql2一样，区在于使用ADO.net的驱动不同 </Description>
+    <RepositoryUrl>https://gitee.com/riwfnsse/MYear.ODA</RepositoryUrl>
+    <Version>3.0.3</Version>
+    <PackageReleaseNotes>MYear.ODA.Adapter.MySql 是 MYear.ODA ORM组件用于访问 MySql 数据库的适配器，也可以单独使用; </PackageReleaseNotes>
+    <PackageTags>orm asp.net .netcore .netstandard  MySql </PackageTags>
+    <AssemblyVersion>3.0.3</AssemblyVersion>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\README.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MYear.ODA" Version="3.0.3" />
+    <PackageReference Include="MySql.Data" Version="26.7.0" />
+  </ItemGroup>
+
+</Project>

@@ -6,13 +6,6 @@ namespace MYear.ODA
     {
         private ODACmd _Cmd = null;
         private IODAColumns[] SelectCols = null;
-        public override string CmdName
-        {
-            get
-            {
-                return _Cmd.CmdName;
-            }
-        } 
         public ODAColumns[] ViewColumns
         {
             get
@@ -29,14 +22,13 @@ namespace MYear.ODA
                 return vc;
             }
         }
-        protected override ODACmd BaseCmd
+        protected override string CmdName
         {
             get
             {
-                return _Cmd;
+                return ((IODACmd)_Cmd).CmdName;
             }
         }
-
         protected override string DBObjectMap
         {
             get
@@ -51,20 +43,20 @@ namespace MYear.ODA
 
         protected override ODAScript GetCmdSql()
         {
-            var view = ((ODACmd)_Cmd).GetSelectSql(SelectCols);
-            view.SqlScript.Insert(0, "(").Append(")");
-            return view;
+            var viewScript = ((IODACmd)_Cmd).GetSelectSql(SelectCols);
+            viewScript.SqlScript.Insert(0, "(").Append(")");
+            return viewScript;
         }
         public ODAColumns CreateColumn(string ColName, ODAdbType ColType = ODAdbType.OVarchar, int size = 2000)
         {
             return new ODAColumns(this, ColName, ColType, size);
         }
 
-        internal ODAView(ODACmd Cmd, params IODAColumns[] Cols)
+        internal ODAView(ODACmd BaseCmd, params IODAColumns[] Cols)
         {
-            _Cmd = Cmd;
-            Alias = Cmd.GetAlias();
-            SelectCols = Cols; 
+            _Cmd = BaseCmd;
+            Alias = ((IODACmd)BaseCmd).GetAlias();
+            SelectCols = Cols;
         }
     }
 }

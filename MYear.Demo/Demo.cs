@@ -24,16 +24,64 @@ namespace MYear.Demo
             InitializeComponent();
             InitFuncType();
             _DemoMethods = GetDemoMethods();
-            InitNYearODA();
+            InitMYearODA();
 
-            ODAContext.CurrentExecutingODASql += (src, args) => {
+            ODAContext.OnSQLExecuted += (src, args) => {
 
-                 
-                _ExeSql.AppendLine(args.SqlParams.SqlScript.ToString() + ";");
+                string Sql = args.SQL; 
+                if (args.SqlParams != null)
+                {
+                    foreach (object op in args.SqlParams)
+                    {
+                        IDataParameter p = op as IDataParameter;
+                        if (p != null && p.Value != null)
+                        {
+                            string ParamsValue = p.Value.ToString();
+                            string ParamsName = p.ParameterName;
+                            switch (p.DbType)
+                            {
+                                case DbType.Byte:
+                                case DbType.Currency:
+                                case DbType.Decimal:
+                                case DbType.Double:
+                                case DbType.Int16:
+                                case DbType.Int32:
+                                case DbType.Int64:
+                                case DbType.UInt16:
+                                case DbType.UInt32:
+                                case DbType.UInt64:
+                                case DbType.VarNumeric:
+                                case DbType.SByte:
+                                case DbType.Single:
+                                    break;
+                                case DbType.Time:
+                                case DbType.DateTime2:
+                                case DbType.DateTimeOffset:
+                                case DbType.Date:
+                                case DbType.DateTime:
+                                case DbType.String:
+                                case DbType.AnsiStringFixedLength:
+                                case DbType.StringFixedLength:
+                                case DbType.AnsiString:
+                                case DbType.Xml:
+                                case DbType.Guid:
+                                case DbType.Binary:
+                                case DbType.Boolean:
+                                case DbType.Object:
+                                    ParamsValue = "'" + ParamsValue + "'";
+                                    break;
+                            }
+                            System.Text.RegularExpressions.Regex rgx = new System.Text.RegularExpressions.Regex("(" + ParamsName + "\\b|\\t)");
+                            Sql = rgx.Replace(Sql, ParamsValue);
+                        }
+                    }
+                }
+                _ExeSql.AppendLine(Sql);
                 _ExeSql.AppendLine("");
             }; 
         }
-        private void InitNYearODA()
+
+        private void InitMYearODA()
         {
             SessionStart ss = new SessionStart();
             ss.ShowDialog(); 
@@ -126,24 +174,30 @@ namespace MYear.Demo
                 _ExeSql.Clear();
                 rtbxSql.Clear();
                 var md = (DemoMethodInfo)((Button)sender).Tag;
-                object rlt = md.DemoMethod.Invoke(null, null);
-                if (rlt is DataTable ||rlt is Array || rlt.GetType().IsGenericType)
+                object rlt = md?.DemoMethod?.Invoke(null, null);
+
+                dgvData.DataSource = null;
+                if (rlt != null)
                 {
-                    dgvData.DataSource = rlt;
+                    if (rlt is DataTable || rlt is Array || rlt.GetType().IsGenericType)
+                    {
+                        dgvData.DataSource = rlt;
+                    }
+                    else
+                    {
+                        rtbxSql.AppendText(rlt.ToString());
+                        rtbxSql.AppendText(new StringBuilder().AppendLine("").ToString());
+                    }
                 }
-                else if (rlt != null)
-                {
-                    rtbxSql.AppendText(rlt.ToString());
-                    rtbxSql.AppendText(new StringBuilder().AppendLine("").ToString());
-                }
-               
+
                 rtbxSql.AppendText(_ExeSql.ToString());
+
             }
             catch (Exception ex)
             {
                 rtbxSql.AppendText(_ExeSql.ToString());
                 rtbxSql.AppendText("\n\r");
-                rtbxSql.AppendText( GetInnerException(ex).Message);
+                rtbxSql.AppendText(GetInnerException(ex).Message);
             }
         }
 

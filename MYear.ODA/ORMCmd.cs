@@ -5,13 +5,20 @@ using System.Reflection;
 
 namespace MYear.ODA
 {
-    public abstract class ORMCmd<T> : ODACmd where T : class
+
+    /// <summary>
+    /// 此泛化类是构造程序实体与数库对象关系（表、视图、存储过程等）映射的模板。 
+    /// Cmd是指令操作模型，T 实体数据类型。
+    /// 可由工具批量生成此类衍生的子类，提供给业务程序使用。
+    /// </summary>
+    /// <typeparam name="T"></typeparam>
+    public class ORMCmd<T> : ODACmd where T : class, new()
     {
         /// <summary>
         /// 子类重写,命令可用的变量
         /// </summary>
         /// <returns></returns>
-        public abstract List<ODAColumns> GetColumnList();
+        protected virtual List<ODAColumns> GetColumnList() { return new List<ODAColumns>(); }
         protected virtual List<ODAColumns> BindColumnValues(T Model)
         {
             PropertyInfo[] Pis = Model.GetType().GetProperties();
@@ -22,7 +29,7 @@ namespace MYear.ODA
                 object V = Pi.GetValue(Model, null);
                 if (V != DBNull.Value && V != null)
                     foreach (ODAColumns C in Cs)
-                        if (C.ColumnName == Pi.Name)
+                        if (((IODAColumns)C).ColumnName == Pi.Name)
                         {
                             C.SetCondition(CmdConditionSymbol.EQUAL, V);
                             CList.Add(C);
@@ -30,36 +37,60 @@ namespace MYear.ODA
             }
             return CList;
         }
+
+        public ODAColumns Col(string Name)
+        {
+            return new ODAColumns(this, Name);
+        }
+        public ODAColumns Col(string Name, ODAdbType DataType)
+        {
+            return new ODAColumns(this, Name, DataType);
+        }
+        public ODAColumns Col(string Name, ODAdbType DataType, int Size)
+        {
+            return new ODAColumns(this, Name, DataType, Size);
+        }
+        public ODAColumns Col(string Name, ODAdbType DataType, int Size, bool IsRequired)
+        {
+            return new ODAColumns(this, Name, DataType, Size, IsRequired);
+        }
+        public ODAColumns Col(string Name, ODAdbType DataType, int Size, bool IsRequired, string ColumnComment)
+        {
+            return new ODAColumns(this, Name, DataType, Size, IsRequired, ColumnComment, ParameterDirection.Input);
+        }
         /// <summary>
-        /// 
+        /// 批量导入数据
         /// </summary>
         /// <param name="Data">导入的数据：要求与数据库表字段字称及数据类型一致</param>
         /// <returns></returns>
-        public  bool Import(DataTable Data)
+        public bool Import(DataTable Data)
         {
             try
             {
                 List<ODAColumns> cols = this.GetColumnList();
+                List<ODAColumns> cl = new List<ODAColumns>();
                 List<ODAParameter> prms = new List<ODAParameter>();
                 for (int i = 0; i < Data.Columns.Count; i++)
                 {
                     for (int j = 0; j < cols.Count; j++)
                     {
-                        if (cols[j].ColumnName == Data.Columns[i].ColumnName)
+                        if (((IODAColumns)cols[j]).ColumnName == Data.Columns[i].ColumnName)
                         {
-                            prms.Add(new ODAParameter()
-                            {
-                                ColumnName = cols[j].ColumnName,
-                                Direction = ParameterDirection.Input,
-                                ParamsName = cols[j].ColumnName,
-                                DBDataType = cols[j].DBDataType,
-                                Size = cols[j].Size,
-                            });
-                            break; 
+                            //prms.Add(new ODAParameter()
+                            //{
+                            //    ColumnName = ((IODAColumns)cols[j]).ColumnName,
+                            //    Direction = ParameterDirection.Input,
+                            //    ParamsName = ((IODAColumns)cols[j]).ColumnName,
+                            //    DBDataType = ((IODAColumns)cols[j]).DBDataType,
+                            //    Size = ((IODAColumns)cols[j]).Size,
+                            //});
+
+                            cl.Add(cols[j]);
+                            break;
                         }
                     }
                 }
-                return base.Import(Data, prms.ToArray());
+                return base.Import(Data, cl.ToArray());
             }
             finally
             {
@@ -68,11 +99,11 @@ namespace MYear.ODA
         }
         public List<T> SelectM(params ODAColumns[] Cols)
         {
-            return this.Select<T>(Cols); 
+            return this.Select<T>(Cols);
         }
         public List<T> SelectM(int StartIndex, int MaxRecord, out int TotalRecord, params ODAColumns[] Cols)
         {
-           return this.Select<T>(StartIndex, MaxRecord, out TotalRecord, Cols);
+            return this.Select<T>(StartIndex, MaxRecord, out TotalRecord, Cols);
         }
         public bool Insert(T Model)
         {
@@ -102,9 +133,9 @@ namespace MYear.ODA
         {
             return (ORMCmd<T>)base.InnerJoin(JoinCmd, On);
         }
-        public new ORMCmd<T> StartWithConnectBy(string StartWithExpress, string ConnectBy, string Prior, string ConnectColumn, string ConnectStr, int MaxLevel)
+        public new ORMCmd<T> Tree(string StartWithExpress, string ConnectBy, string Prior, string ConnectColumn, string ConnectStr, int MaxLevel)
         {
-            return (ORMCmd<T>)base.StartWithConnectBy(StartWithExpress, ConnectBy, Prior, ConnectColumn, ConnectStr, MaxLevel);
+            return (ORMCmd<T>)base.Tree(StartWithExpress, ConnectBy, Prior, ConnectColumn, ConnectStr, MaxLevel);
         }
         public new ORMCmd<T> OrderbyAsc(params IODAColumns[] Columns)
         {
@@ -126,13 +157,17 @@ namespace MYear.ODA
         {
             return (ORMCmd<T>)base.Where(Condition);
         }
+        public ORMCmd<T> Where(Func<ORMCmd<T>, IODAColumns[]> Condition)
+        {
+            return (ORMCmd<T>)base.Where(Condition(this));
+        }
         public new ORMCmd<T> And(params IODAColumns[] Condition)
         {
             return (ORMCmd<T>)base.And(Condition);
-        }
+        } 
         public new ORMCmd<T> Or(params IODAColumns[] Condition)
         {
             return (ORMCmd<T>)base.Or(Condition);
-        }
+        }     
     }
 }

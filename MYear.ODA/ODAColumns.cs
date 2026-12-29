@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 
@@ -23,50 +23,64 @@ namespace MYear.ODA
         protected CmdConditionSymbol _Symbol = CmdConditionSymbol.NONE;
         protected string _ColumnName = "*";
         protected IODACmd _Cmd = null;
-        protected ODAdbType _DBDataType = ODAdbType.OChar; 
-        public object CompareValue
+        protected ODAdbType _DBDataType = ODAdbType.OChar;
+        protected virtual object CompareValue
         {
             get
             {
                 return _CompareValue;
             }
         }
-        public string AliasName
+        protected virtual string AliasName
         {
             get
             {
                 return _AliasColumnName;
             }
         }
-        public ODAdbType DBDataType { get { return _DBDataType; } }
-        public int Size { get { return _Size; } }
+        public virtual string ColumnName
+        {
+            get
+            {
+                return _ColumnName;
+            }
+        }
+        public virtual string ODAColumnName
+        {
+            get
+            {
+                return string.IsNullOrEmpty(_Cmd.Alias) ? _ColumnName : _Cmd.Alias + "." + _ColumnName;
+            }
+        }
+        protected virtual ODAdbType DBDataType { get { return _DBDataType; } }
+        protected virtual int Size { get { return _Size; } }
         
         /// <summary>
         /// 创建ODA字段，默认 OVarchar（2000）,
         /// </summary>
         /// <param name="Cmd"></param>
         /// <param name="ColumnName"></param>
-        public ODAColumns(ODACmd Cmd, string ColumnName)
+        public ODAColumns(IODACmd Cmd, string ColumnName)
         {
-            this.ODAColumnsInit(Cmd, ColumnName, ODAdbType.OVarchar, 2000, null, false, ParameterDirection.Input);
+            this.ODAColumnsInit(Cmd, ColumnName, ODAdbType.OVarchar, 2000, false, null, ParameterDirection.Input);
         }
-        public ODAColumns(ODACmd Cmd, string ColumnName, ODAdbType DBDataType)
+        public ODAColumns(IODACmd Cmd, string ColumnName, ODAdbType DBDataType)
         {
-            this.ODAColumnsInit(Cmd, ColumnName, DBDataType, 2000, null, false, ParameterDirection.Input);
+            this.ODAColumnsInit(Cmd, ColumnName, DBDataType, 2000, false, null,  ParameterDirection.Input);
         }
-        public ODAColumns(ODACmd Cmd, string ColumnName, ODAdbType DBDataType, int Size)
+        public ODAColumns(IODACmd Cmd, string ColumnName, ODAdbType DBDataType, int Size)
         {
-            this.ODAColumnsInit(Cmd, ColumnName, DBDataType, Size, null, false, ParameterDirection.Input);
+            this.ODAColumnsInit(Cmd, ColumnName, DBDataType, Size, false, null, ParameterDirection.Input);
         }
-        public ODAColumns(ODACmd Cmd, string ColumnName, ODAdbType DBDataType, int Size, bool IsRequired)
+        public ODAColumns(IODACmd Cmd, string ColumnName, ODAdbType DBDataType, int Size, bool IsRequired)
         {
-            this.ODAColumnsInit(Cmd, ColumnName, DBDataType, Size, null, IsRequired, ParameterDirection.Input);
+            this.ODAColumnsInit(Cmd, ColumnName, DBDataType, Size, IsRequired, null, ParameterDirection.Input);
         }
-        public ODAColumns(ODACmd Cmd, string ColumnName, ODAdbType DBDataType, int Size, string ColumnComment, bool IsRequired, ParameterDirection Direction)
+        public ODAColumns(IODACmd Cmd, string ColumnName, ODAdbType DBDataType, int Size, bool IsRequired, string ColumnComment, ParameterDirection Direction)
         {
-            this.ODAColumnsInit(Cmd, ColumnName, DBDataType, Size, ColumnComment, IsRequired, Direction);
+            this.ODAColumnsInit(Cmd, ColumnName, DBDataType, Size,IsRequired, ColumnComment, Direction);
         }
-        private void ODAColumnsInit(ODACmd Cmd, string ColumnName, ODAdbType DBDataType, int Size, string ColumnComment, bool IsRequired, ParameterDirection Direction)
+        private void ODAColumnsInit(IODACmd Cmd, string ColumnName, ODAdbType DBDataType, int Size, bool IsRequired, string ColumnComment,ParameterDirection Direction)
         {
             if (Cmd == null)
                 throw new ODAException(20003, string.IsNullOrEmpty(_ColumnComment) ? _ColumnName : _ColumnComment + "Cmd can't be null");
@@ -79,8 +93,23 @@ namespace MYear.ODA
             _PDirection = Direction;
             _IsRequired = IsRequired;
         }
-       
+
         #region SQL 脚本生成
+        object IODAColumns.CompareValue
+        {
+            get
+            {
+                return _CompareValue;
+            }
+        }
+        string IODAColumns.AliasName
+        {
+            get
+            {
+                return _AliasColumnName;
+            }
+        }
+
         string IODAColumns.GetColumnName()
         {
             return this.GetColumnName();
@@ -112,20 +141,20 @@ namespace MYear.ODA
         }
         bool IODAColumns.IsRequired { get { return _IsRequired; } }
         string IODAColumns.ColumnComment { get { return _ColumnComment; } }
-        public string ColumnName
+         string IODAColumns.ODAColumnName
         {
             get
             {
-                return _ColumnName;
+                return ODAColumnName;
             }
         }
-        public virtual string ODAColumnName
-        {
-            get
-            {
-                return string.IsNullOrEmpty(_Cmd.Alias) ? _ColumnName : _Cmd.Alias + "." + _ColumnName;
-            }
-        }
+
+         ODAdbType IODAColumns.DBDataType { get { return DBDataType; } }
+         int IODAColumns.Size { get { return Size; } }
+
+
+        IODACmd IODAColumns.Cmd { get { return _Cmd; } }
+
 
         protected virtual string GetColumnName()
         {
@@ -222,7 +251,7 @@ namespace MYear.ODA
                     SubSql = _ColumnName + " % ";
                     break;
                 default:
-                    throw new ODAException(20004, (string.IsNullOrEmpty(_ColumnComment) ? _ColumnName : _ColumnComment) + "CmdConditionSymbol Errror");
+                    throw new ODAException(20004, (string.IsNullOrEmpty(_ColumnComment) ? _ColumnName : _ColumnComment) + "  CmdConditionSymbol Errror");
             }
             if (_CompareValue is ODAColumns)
             {
@@ -357,7 +386,7 @@ namespace MYear.ODA
                         }
                         else
                         {
-                            var subSql = ((ODACmd)_InCmd).GetSelectSql(_InColumn);
+                            var subSql = ((IODACmd)_InCmd).GetSelectSql(_InColumn);
                             string inSql = " IN ( " + subSql.SqlScript.ToString() + ")";
                             subSql.SqlScript.Clear();
                             subSql.SqlScript.Append(inSql);
@@ -387,7 +416,7 @@ namespace MYear.ODA
                         }
                         else
                         {
-                            var subSql = ((ODACmd)_InCmd).GetSelectSql(_InColumn);
+                            var subSql = ((IODACmd)_InCmd).GetSelectSql(_InColumn);
                             string inSql = " NOT IN ( " + subSql.SqlScript.ToString() + ")";
                             subSql.SqlScript.Clear();
                             subSql.SqlScript.Append(inSql);
@@ -460,7 +489,7 @@ namespace MYear.ODA
             {
                 sql.Merge(ar);
                 sql.SqlScript.Insert(0, "(").Append(")");
-            }
+            } 
             return sql;
         }
         protected virtual ODAParameter GetProcedureParams()
@@ -590,7 +619,7 @@ namespace MYear.ODA
             if (_Symbol != CmdConditionSymbol.NONE)
                 throw new ODAException(20008, (string.IsNullOrEmpty(_ColumnComment) ? _ColumnName : _ColumnComment) + "Condition Symbol was setted");
             if (this.Equals(Val))
-                throw new ODAException(200081, (string.IsNullOrEmpty(_ColumnComment) ? _ColumnName : _ColumnComment) + "Condition can't be  itself");
+                throw new ODAException(20008, (string.IsNullOrEmpty(_ColumnComment) ? _ColumnName : _ColumnComment) + "Condition can't be  itself");
             _Symbol = Symbol;
             _CompareValue = Val == null ? System.DBNull.Value : Val;
             return this;

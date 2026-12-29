@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>  
+    <OutputType>Library</OutputType>
+    <TargetFrameworks>netstandard2.0;</TargetFrameworks>
+    <AssemblyName>MYear.ODA.Adapter.MsSql</AssemblyName>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <Authors>Robin.zhu</Authors>
+    <Company>MYear</Company>
+    <FileVersion>3.0.3</FileVersion>
+    <RootNamespace>MYear.ODA.Adapter.MsSql</RootNamespace>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Title>MYear.ODA.Adapter.MsSql</Title>
+    <Copyright>Copyright © Robin.zhu 2026</Copyright>
+    <PackageId>MYear.ODA.Adapter.MsSql</PackageId>
+    <PackageProjectUrl>https://gitee.com/riwfnsse/MYear.ODA</PackageProjectUrl>
+    <Description>
+      MYear.ODA 是数据库访问的 ORM 组件,配合开发工具生成业务服务的模型代，规范项目数据库访问代码、减少bug、提高开发效率、提高数据访问性能。
+      3.0版本以后，不同数据库访问适配器单独开。目前已有 SqlServer、MySql、Oracle、 DB2 、QLite、Access、sybase、informix 等适配器 ;
+    </Description>
+    <RepositoryUrl>https://gitee.com/riwfnsse/MYear.ODA</RepositoryUrl>
+    <Version>3.0.3</Version>
+    <PackageReleaseNotes>MYear.ODA.Adapter.MsSql 是 MYear.ODA ORM组件访问 SqlServer 的适配器</PackageReleaseNotes>
+    <PackageTags>orm asp.net .netcore .netstandard SqlServer MySql  Oracle  DB2 SQLite</PackageTags>
+    <AssemblyVersion>3.0.3</AssemblyVersion>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\README.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.1" />
+    <PackageReference Include="MYear.ODA" Version="3.0.3" />
+  </ItemGroup>
+
+</Project>

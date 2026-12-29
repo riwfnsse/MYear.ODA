@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 
@@ -37,7 +38,7 @@ namespace MYear.ODA
         /// 数据库函数
         /// </summary>
         /// <param name="Cmd"></param>
-        internal ODAFunction(ODACmd Cmd)
+        internal ODAFunction(IODACmd Cmd)
             : base(Cmd, "User_Function", ODAdbType.OVarchar, 4000)
         {
         }
@@ -63,11 +64,31 @@ namespace MYear.ODA
         /// <returns></returns>
         public ODAColumns VisualColumn(string Val)
         {
-            return Express("'"+Val+"'"); 
+            var prm = _Cmd.GetAlias();
+            ODAParameter funcPrm = new ODAParameter()
+            {
+                ColumnName = prm,
+                DBDataType = ODAdbType.OVarchar,
+                Direction = System.Data.ParameterDirection.Input,
+                ParamsName = ODAParameter.ODAParamsMark + prm,
+                ParamsValue = Val == null ? (object)System.DBNull.Value : Val,
+                Size = 4000
+            };
+            return Express(funcPrm.ParamsName, funcPrm);
         }
         public ODAColumns VisualColumn(decimal Val)
         {
-            return Express(Val.ToString());
+            var prm = _Cmd.GetAlias();
+            ODAParameter funcPrm = new ODAParameter()
+            {
+                ColumnName = prm,
+                DBDataType = ODAdbType.ODecimal,
+                Direction = System.Data.ParameterDirection.Input,
+                ParamsName = ODAParameter.ODAParamsMark + prm,
+                ParamsValue = Val,
+                Size = 38
+            };
+            return Express(funcPrm.ParamsName, funcPrm);
         }
         public ODAColumns VisualColumn(DateTime Val)
         {
@@ -137,7 +158,7 @@ namespace MYear.ODA
             return this;
         }
         /// <summary>
-        /// 查询语句 case 函数
+        /// 查询语句 case 函数, case col  when '1' then 'Profit' when -1 then 'loss' else '' end 
         /// </summary>
         /// <param name="CaseColumn">用作比对的字段</param>
         /// <param name="WhenThen">当case字段为key值时，则使用value值</param>
@@ -154,7 +175,13 @@ namespace MYear.ODA
             _FuncName = ""; 
             return this;
         }
-
+        /// <summary>
+        /// 查询语句 case 函数, case col  when '1' then 'Profit' when -1 then 'loss' else '' end 
+        /// </summary>
+        /// <param name="CaseColumn"></param>
+        /// <param name="DefVal">Else的值</param>
+        /// <param name="WhenThen">when条件和then值</param>
+        /// <returns></returns>
         public ODAColumns Case(ODAColumns CaseColumn, object DefVal, params object[] WhenThen)
         {
             if (WhenThen == null || WhenThen.Length % 2 != 0)
@@ -166,9 +193,9 @@ namespace MYear.ODA
         }
 
         /// <summary>
-        /// 查询语句 CaseWhen 函数
+        /// 查询语句 CaseWhen 函数， case when col > 0 then 'Profit' when col < 0 then 'loss' else '' end 
         /// </summary>
-        /// <param name="WhenThen">当 key 条件成立时，则使用 value 值</param>
+        /// <param name="WhenThen">当key 条件成立时，则使用 value 值</param>
         /// <param name="ElseVal">当所有 WhenThen 的 key 条件不成立时，则使用ElseVal值</param>
         /// <returns></returns>
         public ODAColumns CaseWhen(Dictionary<ODAColumns, object> WhenThen, object ElseVal)
@@ -181,10 +208,16 @@ namespace MYear.ODA
             _FuncName = "";
             return this;
         }
+        /// <summary>
+        ///  对应SQL语句: case when col > 0 then 'Profit' when col < 0 then 'loss' else '' end 
+        /// </summary>
+        /// <param name="DefVal">Else的值</param>
+        /// <param name="WhenThen">when条件和then值，第0和偶数位置的参数值应为条件，例：col > 0,奇数位置的值</param>
+        /// <returns></returns>
         public ODAColumns CaseWhen(object DefVal, params object[] WhenThen )
         {
             if (WhenThen == null || WhenThen.Length % 2 != 0)
-                throw new ODAException(40009, "CaseWhen Method ,params [WhenThen] duable case ");
+                throw new ODAException(40010, "CaseWhen Method ,params [WhenThen] duable case ");
             Dictionary<ODAColumns, object> TrueVale = new Dictionary<ODAColumns, object>();
             for (int i = 0; i < WhenThen.Length; i += 2)
             {
@@ -197,16 +230,28 @@ namespace MYear.ODA
                     throw new ODAException(40009, "CaseWhen Method ,params WhenThen " + i + "should be ODAColumns type");
                 }
             }
-            return this.CaseWhen(WhenThen, DefVal);
+            return this.CaseWhen(TrueVale, DefVal);
         }
 
-
+        /// <summary>
+        /// 空值的翻译，内部全使用case when COLUMN IS NULL THEN DefVal ELSE COLUMN END  实现。
+        /// </summary>
+        /// <param name="Col">字段</param>
+        /// <param name="DefVal">Col</param>
+        /// <returns></returns>
         public ODAColumns NullDefault(ODAColumns Col, object DefVal)
         {
             Dictionary<ODAColumns, object> WhenThen = new Dictionary<ODAColumns, object>();
             WhenThen.Add(Col.IsNull, DefVal);
             return this.CaseWhen(WhenThen, Col);
         }
+        /// <summary>
+        /// 类似Oracle Decode函数,内部使用case column when 实现
+        /// </summary>
+        /// <param name="Col">字段</param>
+        /// <param name="DefVal">没有匹配到的默认值</param>
+        /// <param name="KeyValue">匹配与值</param>
+        /// <returns></returns>
         public ODAColumns Decode(ODAColumns Col, object DefVal, params object[] KeyValue)
         {
             if (KeyValue == null || KeyValue.Length % 2 != 0)
@@ -219,6 +264,22 @@ namespace MYear.ODA
         #endregion
 
         #region Function 语句生成
+        private static ODAdbType GetParameterType(object value)
+        {
+            if (value == null || value is DBNull)
+                return ODAdbType.OVarchar;
+            if (value is DateTime || value is DateTimeOffset)
+                return ODAdbType.ODatetime;
+            if (value is byte[])
+                return ODAdbType.OBinary;
+            if (value is bool)
+                return ODAdbType.OInt;
+            if (value is byte || value is sbyte || value is short || value is ushort
+                || value is int || value is uint || value is long || value is ulong
+                || value is float || value is double || value is decimal)
+                return ODAdbType.ODecimal;
+            return ODAdbType.OVarchar;
+        }
         /// <summary>
         /// 数据库函数
         /// </summary> 
@@ -250,12 +311,13 @@ namespace MYear.ODA
                     paramSub.ParamsValue = _FunArgs[k];
                     paramSub.Direction = System.Data.ParameterDirection.Input;
                     paramSub.Size = 2000;
-                    paramSub.DBDataType = (_FunArgs[k] is DateTime ? ODAdbType.ODatetime : _FunArgs[k].GetType().IsPrimitive ? ODAdbType.ODecimal : ODAdbType.OVarchar);
+                    paramSub.DBDataType = GetParameterType(_FunArgs[k]);
                     sql.SqlScript.Append(paramSub.ParamsName).Append(",");
                     sql.ParamList.Add(paramSub);
                 }
             }
-            sql.SqlScript.Remove(sql.SqlScript.Length - 1, 1); 
+            if (_FunArgs.Count > 0)
+                sql.SqlScript.Remove(sql.SqlScript.Length - 1, 1);
             sql.SqlScript.Append(")");
             return sql; 
         }
@@ -263,7 +325,7 @@ namespace MYear.ODA
         private ODAScript GetCaseSql()
         {
             ODAScript sql = new ODAScript(); 
-            sql.SqlScript.Append("( CASE ").Append(_CaseCol.ODAColumnName);
+            sql.SqlScript.Append("( CASE ").Append(((IODAColumns)_CaseCol).ODAColumnName);
             foreach (KeyValuePair<object, object> wt in _CaseThen)
             {
                 if (wt.Key is ODAColumns)
@@ -277,12 +339,12 @@ namespace MYear.ODA
                 else
                 {
                     ODAParameter paramSub = new ODAParameter();
-                    paramSub.ColumnName = _CaseCol.ODAColumnName;
+                    paramSub.ColumnName = ((IODAColumns)_CaseCol).ODAColumnName;
                     paramSub.ParamsName = ODAParameter.ODAParamsMark + _Cmd.GetAlias();
                     paramSub.ParamsValue = wt.Key;
                     paramSub.Direction = System.Data.ParameterDirection.Input;
                     paramSub.Size = 2000;
-                    paramSub.DBDataType = (wt.Key is DateTime ? ODAdbType.ODatetime : wt.Value.GetType().IsPrimitive ? ODAdbType.ODecimal : ODAdbType.OVarchar);
+                    paramSub.DBDataType = GetParameterType(wt.Key);
 
                     sql.SqlScript.Append(" WHEN ").Append(paramSub.ParamsName);
                     sql.ParamList.Add(paramSub);
@@ -290,7 +352,7 @@ namespace MYear.ODA
 
                 if (wt.Value is ODAColumns)
                 {
-                    sql.SqlScript.Append(" THEN ").Append(((ODAColumns)wt.Value).ODAColumnName);
+                    sql.SqlScript.Append(" THEN ").Append(((IODAColumns)wt.Value).ODAColumnName);
                 }
                 else if (wt.Value is System.DBNull)
                 {
@@ -299,12 +361,12 @@ namespace MYear.ODA
                 else
                 {
                     ODAParameter paramSub = new ODAParameter();
-                    paramSub.ColumnName = _CaseCol.ODAColumnName;
+                    paramSub.ColumnName = ((IODAColumns)_CaseCol).ODAColumnName;
                     paramSub.ParamsName = ODAParameter.ODAParamsMark + _Cmd.GetAlias(); ;
                     paramSub.ParamsValue = wt.Value;
                     paramSub.Direction = System.Data.ParameterDirection.Input;
                     paramSub.Size = 2000;
-                    paramSub.DBDataType = (wt.Value is DateTime ? ODAdbType.ODatetime : wt.Value.GetType().IsPrimitive ? ODAdbType.ODecimal : ODAdbType.OVarchar);
+                    paramSub.DBDataType = GetParameterType(wt.Value);
                     sql.SqlScript.Append(" THEN ").Append(paramSub.ParamsName);
                     sql.ParamList.Add(paramSub);
                 }
@@ -314,19 +376,19 @@ namespace MYear.ODA
             {
                 sql.SqlScript.Append(" ELSE ").Append(((IODAColumns)_CaseElseVal).GetColumnName()).Append(" END )");
             }
-            else if (_CaseElseVal is System.DBNull || _CaseElseVal == null || string.IsNullOrWhiteSpace(_CaseElseVal.ToString()))
+            else if (_CaseElseVal is System.DBNull || _CaseElseVal == null)
             {
                 sql.SqlScript.Append(" ELSE NULL END ) ");
             }
             else
             {
                 ODAParameter paramSub = new ODAParameter();
-                paramSub.ColumnName = _CaseCol.ODAColumnName;
+                paramSub.ColumnName = ((IODAColumns)_CaseCol).ODAColumnName;
                 paramSub.ParamsName = ODAParameter.ODAParamsMark + _Cmd.GetAlias();
                 paramSub.ParamsValue = _CaseElseVal;
                 paramSub.Direction = System.Data.ParameterDirection.Input;
                 paramSub.Size = 2000;
-                paramSub.DBDataType = (_CaseElseVal is DateTime ? ODAdbType.ODatetime : _CaseElseVal.GetType().IsPrimitive ? ODAdbType.ODecimal : ODAdbType.OVarchar);
+                paramSub.DBDataType = GetParameterType(_CaseElseVal);
                 sql.SqlScript.Append(" ELSE ").Append(paramSub.ParamsName).Append(" END ) ");
                 sql.ParamList.Add(paramSub);
             }
@@ -345,7 +407,7 @@ namespace MYear.ODA
                 sql.Merge(wSql);
                 if (wt.Value is ODAColumns)
                 {
-                    sql.SqlScript.Append(" THEN ").Append(((ODAColumns)wt.Value).ODAColumnName);
+                    sql.SqlScript.Append(" THEN ").Append(((IODAColumns)wt.Value).ODAColumnName);
                 }
                 else if (wt.Value is System.DBNull)
                 {
@@ -354,12 +416,12 @@ namespace MYear.ODA
                 else
                 {
                     ODAParameter paramSub = new ODAParameter();
-                    paramSub.ColumnName = wt.Key.ODAColumnName;
+                    paramSub.ColumnName = ((IODAColumns)wt.Key).ODAColumnName;
                     paramSub.ParamsName = ODAParameter.ODAParamsMark + _Cmd.GetAlias();
                     paramSub.ParamsValue = wt.Value;
                     paramSub.Direction = System.Data.ParameterDirection.Input;
                     paramSub.Size = 2000;
-                    paramSub.DBDataType = (wt.Value is DateTime ? ODAdbType.ODatetime : wt.Value.GetType().IsPrimitive ? ODAdbType.ODecimal : ODAdbType.OVarchar);
+                    paramSub.DBDataType = GetParameterType(wt.Value);
                     sql.SqlScript.Append(" THEN ").Append(paramSub.ParamsName);
                     sql.ParamList.Add(paramSub);
                 }
@@ -373,7 +435,7 @@ namespace MYear.ODA
                     sql.ParamList.AddRange(sltPrm);
                 sql.SqlScript.Append(" ELSE ").Append(slt).Append(" END )");
             }
-            else if (_CaseElseVal is System.DBNull || _CaseElseVal == null || string.IsNullOrWhiteSpace(_CaseElseVal.ToString()))
+            else if (_CaseElseVal is System.DBNull || _CaseElseVal == null)
             {
                 sql.SqlScript.Append(" ELSE NULL END ) ");
             }
@@ -385,7 +447,7 @@ namespace MYear.ODA
                 paramSub.ParamsValue = _CaseElseVal;
                 paramSub.Direction = System.Data.ParameterDirection.Input;
                 paramSub.Size = 2000;
-                paramSub.DBDataType = (_CaseElseVal is DateTime ? ODAdbType.ODatetime : _CaseElseVal.GetType().IsPrimitive ? ODAdbType.ODecimal : ODAdbType.OVarchar);
+                paramSub.DBDataType = GetParameterType(_CaseElseVal);
                 sql.SqlScript.Append(" ELSE ").Append(paramSub.ParamsName).Append(" END ) ");
                 sql.ParamList.Add(paramSub);
             }
@@ -464,7 +526,7 @@ namespace MYear.ODA
             ODAScript sql = new ODAScript(); 
             if (_FuncType == Func.Exists)
             {
-                var sSql = _FuncCmd.GetSelectSql(_FunColumnList.ToArray());
+                var sSql = ((IODACmd)_FuncCmd).GetSelectSql(_FunColumnList.ToArray());
                 sql.Merge(sSql);
                 sql.SqlScript.Clear();
                 sql.SqlScript.Append(_FuncName).Append(" ( ").Append(sSql.SqlScript.ToString()).Append(")");
@@ -478,6 +540,7 @@ namespace MYear.ODA
                 sql.Merge(fSql);
                 sql.SqlScript.Clear(); 
                 sql.SqlScript.Append(wSql.SqlScript.ToString());
+                sql.ParamList.AddRange(wSql.ParamList);
                 return sql;
             }
             else if (_FuncType == Func.Express)
@@ -494,4 +557,3 @@ namespace MYear.ODA
         #endregion
     }
 }
-

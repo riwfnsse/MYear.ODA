@@ -22,11 +22,12 @@ namespace MYear.Demo
         Select,
         Function, 
         Advance,
+        Lambda,
     }
 
     public class DemoMethodInfo
     {
-        public FuncType DemoFunc { get; set; }
+        public FuncType? DemoFunc { get; set; }
         public string MethodName { get; set; }
         public string MethodDescript { get; set; }
         public MethodInfo DemoMethod { get; set; }

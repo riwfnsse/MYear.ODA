@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Nullable>disable</Nullable>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net10.0-windows7.0</TargetFramework>
+    <AssemblyName>MYear.ODA.Adapter.Oracle</AssemblyName>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <Authors>Robin.zhu</Authors>
+    <Company>MYear</Company>
+    <FileVersion>3.0.3</FileVersion>
+    <RootNamespace>MYear.ODA.Adapter.Oracle</RootNamespace>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Title>MYear.ODA.Adapter.Oracle</Title>
+    <Copyright>Copyright © Robin.zhu 2026</Copyright>
+    <PackageId>MYear.ODA.Adapter.Oracle</PackageId>
+    <PackageProjectUrl>https://gitee.com/riwfnsse/MYear.ODA</PackageProjectUrl>
+    <Description>MYear.ODA.Adapter.Oracle 是 MYear.ODA ORM组件用于访问 Oracle 数据库的适配器，也可以单独使用; </Description>
+    <RepositoryUrl>https://gitee.com/riwfnsse/MYear.ODA</RepositoryUrl>
+    <Version>3.0.3</Version>
+    <PackageReleaseNotes>MYear.ODA.Adapter.Oracle 是 MYear.ODA ORM组件用于访问 Oracle 数据库的适配器，也可以单独使用; </PackageReleaseNotes>
+    <PackageTags>orm asp.net .netcore .netstandard  Oracle </PackageTags>
+    <AssemblyVersion>3.0.3</AssemblyVersion>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\README.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+  
+  <ItemGroup>
+    <PackageReference Include="MYear.ODA" Version="3.0.3" />
+    <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.26.301" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,75 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+  </PropertyGroup>
+
+
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>MYear.ODA.Adapter.SQLite2</AssemblyName>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <Authors>Robin.zhu</Authors>
+    <Company>MYear</Company>
+    <FileVersion>3.0.3</FileVersion>
+    <RootNamespace>MYear.ODA.Adapter.SQLite2</RootNamespace>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Title>MYear.ODA.Adapter.SQLite2</Title>
+    <Copyright>Copyright © Robin.zhu 2026</Copyright>
+    <PackageId>MYear.ODA.Adapter.SQLite2</PackageId>
+    <PackageProjectUrl>https://gitee.com/riwfnsse/MYear.ODA</PackageProjectUrl>
+    <Description>MYear.ODA.Adapter.SQLite2 是 MYear.ODA ORM的组件，利用System.Data.SQLite作驱动用于访问 SQLite 数据库，可以单独使用; </Description>
+    <RepositoryUrl>https://gitee.com/riwfnsse/MYear.ODA</RepositoryUrl>
+    <Version>3.0.3</Version>
+    <PackageReleaseNotes>MYear.ODA.Adapter.SQLite2 是 MYear.ODA ORM组件，利用System.Data.SQLite作驱动用于访问 SQLite 数据库，可以单独使用;</PackageReleaseNotes>
+    <PackageTags>orm asp.net .netcore .netstandard  SQLite </PackageTags>
+    <AssemblyVersion>3.0.3</AssemblyVersion>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+
+
+  <ItemGroup>
+    <None Remove="runtimes\linux-arm64\native\libe_sqlite3.so" />
+    <None Remove="runtimes\linux-x64\native\libe_sqlite3.so" />
+    <None Remove="runtimes\linux-x64\native\SQLite.Interop.dll" />
+    <None Remove="runtimes\linux-x86\native\libe_sqlite3.so" />
+    <None Remove="runtimes\osx-arm64\native\libe_sqlite3.dylib" />
+    <None Remove="runtimes\osx-x64\native\libe_sqlite3.dylib" />
+    <None Remove="runtimes\osx-x64\native\SQLite.Interop.dll" />
+    <None Remove="runtimes\win-arm64\native\e_sqlite3.dll" />
+    <None Remove="runtimes\win-x64\native\SQLite.Interop.dll" />
+    <None Remove="runtimes\win-x86\native\SQLite.Interop.dll" />
+  </ItemGroup>
+
+
+
+  <ItemGroup>
+    <EmbeddedResource Include="runtimes\linux-arm64\native\libe_sqlite3.so" />
+    <EmbeddedResource Include="runtimes\linux-x64\native\libe_sqlite3.so" />
+    <EmbeddedResource Include="runtimes\linux-x64\native\SQLite.Interop.dll" />
+    <EmbeddedResource Include="runtimes\linux-x86\native\libe_sqlite3.so" />
+    <EmbeddedResource Include="runtimes\osx-arm64\native\libe_sqlite3.dylib" />
+    <EmbeddedResource Include="runtimes\osx-x64\native\libe_sqlite3.dylib" />
+    <EmbeddedResource Include="runtimes\osx-x64\native\SQLite.Interop.dll" />
+    <EmbeddedResource Include="runtimes\win-arm64\native\e_sqlite3.dll" />
+    <EmbeddedResource Include="runtimes\win-x64\native\SQLite.Interop.dll" />
+    <EmbeddedResource Include="runtimes\win-x86\native\SQLite.Interop.dll" />
+  </ItemGroup>
+
+
+  <ItemGroup>
+    <None Include="..\README.md" Link="README.md">
+      <PackagePath>\</PackagePath>
+      <Pack>True</Pack>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MYear.ODA" Version="3.0.3" />
+    <PackageReference Include="System.Data.SQLite.Core" Version="1.0.119" />
+  </ItemGroup>
+
+</Project>

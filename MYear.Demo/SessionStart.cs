@@ -1,37 +1,15 @@
-﻿using MYear.ODA;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
-using System.Web.Script.Serialization;
-using System.Windows.Forms;
+using MYear.ODA;
 
 namespace MYear.Demo
 {
     public partial class SessionStart : Form
     {
-        private const string ConnPath = "ConnectString.json";
-
-        List<string> _ConnectString = new List<string>();
+        // Kept in memory only; credentials must not be written to plaintext history files.
+        readonly List<string> _ConnectString = new List<string>();
 
         public SessionStart()
         {
             InitializeComponent();
-            try
-            {
-                if (System.IO.File.Exists(ConnPath))
-                {
-                    string js = System.IO.File.ReadAllText(ConnPath, Encoding.UTF8);
-                    JavaScriptSerializer JsConvert = new JavaScriptSerializer();
-                    _ConnectString = JsConvert.Deserialize<List<string>>(js);
-                }
-            }
-            catch { }
-
             this.cbbxConnectstring.DataSource = _ConnectString;
         }
 
@@ -46,8 +24,7 @@ namespace MYear.Demo
                 switch (this.cbbx_database.Text)
                 {
                     case "MsSQL":
-                        cbbxConnectstring.Text = "server=localhost;database=master;uid=sa;pwd=sa;";
-                        this.lblExecuteRlt.Text = "server=localhost;database=master;uid=sa;pwd=sa;";
+                        cbbxConnectstring.Text = "server=localhost;database=master;uid=sa;pwd=;";
                         break;
                     case "MySql":
                         cbbxConnectstring.Text = "Server=localhost;Database=; User=root;Password=;Use Procedure Bodies=false;Charset=utf8;Allow Zero Datetime=True; Pooling=false; Max Pool Size=50;Port=3306;";
@@ -68,12 +45,13 @@ namespace MYear.Demo
                             + " Connect String: Provider=Microsoft.Jet.OLEDB.4.0;Data Source=\\directory\\demo.mdb;User Id=admin;Password=;  ";
                         break;
                     case "Oracle":
-                        cbbxConnectstring.Text = "password=123;user id=xxxx;data source=127.0.0.1:1501/orca;";
-                        this.lblExecuteRlt.Text = "password=123;user id=xxxx;data source=127.0.0.1:1501/orca";
+                        cbbxConnectstring.Text = "user id=xxxx;data source=127.0.0.1:1501/orca;";
+                        break;
+                    case "PostgreSQL":
+                        cbbxConnectstring.Text = "Server=127.0.0.1; Port=5432; Userid=myuserid; Protocol=3; Pooling=true; MinPoolSize=1; MaxPoolSize=20; Encoding=UNICODE; Timeout=15;";
                         break;
                     case "Sybase":
-                        cbbxConnectstring.Text = "Data Source='myASEserver'; Port=5000; Database='myDBname'; UID='username'; PWD='password'; ";
-                        this.lblExecuteRlt.Text = "Data Source='myASEserver'; Port=5000; Database='myDBname'; UID='username'; PWD='password'; ";
+                        cbbxConnectstring.Text = "Data Source='myASEserver'; Port=5000; Database='myDBname'; UID='username'; PWD=''; ";
                         break;
                     case "DbAOledb":
                         this.lblExecuteRlt.Text = " Access:Provider=Microsoft.Jet.OLEDB.4.0;Data Source=\\directory\\demo.mdb;User Id=admin;Password=; \r\n"
@@ -101,10 +79,11 @@ namespace MYear.Demo
                             ;
                         break;
                     case "DB2":
-                        cbbxConnectstring.Text = "Server=localhost:50000;DataBase=;UID=db2admin;PWD=123;";
-                        this.lblExecuteRlt.Text = "Server=localhost:50000;DataBase=;UID=db2admin;PWD=123;";
+                        cbbxConnectstring.Text = "Server=localhost:50000;DataBase=;UID=db2admin;PWD=;";
                         break;
                 }
+                // Do not echo the editable connection string (which may contain a password).
+                this.lblExecuteRlt.Text = "请输入本机测试数据库的连接信息。连接字符串仅在本次运行内使用，不会写入磁盘。";
             }
         }
 
@@ -116,43 +95,39 @@ namespace MYear.Demo
                 switch (this.cbbx_database.Text)
                 {
                     case "MsSQL":
-                        ODAContext.SetODAConfig(ODA.DbAType.MsSQL, this.cbbxConnectstring.Text); 
+                       // ODAContext.SetODAConfig(ODA.DbAType.MsSQL, this.cbbxConnectstring.Text); 
                         break;
                     case "MySql":
-                        ODAContext.SetODAConfig(ODA.DbAType.MySql, this.cbbxConnectstring.Text); 
+                        //ODAContext.SetODAConfig(ODA.DbAType.MySql, this.cbbxConnectstring.Text); 
                         break;
-                    case "OdbcInformix":
-                        ODAContext.SetODAConfig(ODA.DbAType.OdbcInformix, this.cbbxConnectstring.Text);
-                        break;
-                    case "OledbAccess":
-                        ODAContext.SetODAConfig(ODA.DbAType.OledbAccess, this.cbbxConnectstring.Text);
-                        break;
+                    //case "OdbcInformix":
+                    //    ODAContext.SetODAConfig(ODA.DbAType.OdbcInformix, this.cbbxConnectstring.Text);
+                    //    break;
+                    //case "OledbAccess":
+                    //    ODAContext.SetODAConfig(ODA.DbAType.OledbAccess, this.cbbxConnectstring.Text); 
                     case "Oracle":
-                        ODAContext.SetODAConfig(ODA.DbAType.Oracle, this.cbbxConnectstring.Text);
+                       // ODAContext.SetODAConfig(ODA.DbAType.Oracle, this.cbbxConnectstring.Text);
                         break;
                     case "Sybase":
-                        ODAContext.SetODAConfig(ODA.DbAType.Sybase, this.cbbxConnectstring.Text);
+                       // ODAContext.SetODAConfig(ODA.DbAType.Sybase, this.cbbxConnectstring.Text);
                         break;
                     case "SQLite":
-                        ODAContext.SetODAConfig(ODA.DbAType.SQLite, this.cbbxConnectstring.Text);
+                       // ODAContext.SetODAConfig(ODA.DbAType.SQLite, this.cbbxConnectstring.Text);
                         break;
                     case "DB2":
-                        ODAContext.SetODAConfig(ODA.DbAType.DB2, this.cbbxConnectstring.Text);
+                        //ODAContext.SetODAConfig(ODA.DbAType.DB2, this.cbbxConnectstring.Text);
                         break;
+
+                    //case "PostgreSQL":
+                    //    ODAContext.SetODAConfig(ODA.DbAType.PostgreSQL, this.cbbxConnectstring.Text);
+                    //    break;
                     default:
                         break;
                 }
 
                 ODAContext cxt = new ODAContext();
-                var DateNow =  cxt.DBDatetime; 
+              //  var DateNow =  cxt.DBDatetime; 
 
-                if (!_ConnectString.Contains(this.cbbxConnectstring.Text))
-                {
-                    _ConnectString.Add(this.cbbxConnectstring.Text);
-                    JavaScriptSerializer js = new JavaScriptSerializer();
-                    string jsStr = js.Serialize(_ConnectString);
-                    System.IO.File.WriteAllText(ConnPath, jsStr, Encoding.UTF8);
-                } 
                 this.Close();
             }
             catch (Exception ex)

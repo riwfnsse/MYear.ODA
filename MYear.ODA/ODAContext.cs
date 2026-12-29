@@ -1,477 +1,246 @@
-/*======================================================================================================
- * ·Ö¿â£º
- * ·Ö¿âÊÇÎªÁË¼õÉÙµ¥¸öÊı¾İ¿âÑ¹Á¦¶ø·Ö¿ª¶à¸öÊı¾İ¿â´æ´¢ºÍ´¦Àí¶à¸öÏµÍ³»òÄ£¿éÊı¾İµÄ·½·¨£¬ÊÇÒµÎñÂß¼­µÄ·Ö¸î£¬¼´ÒµÎñ·Ö¿â¡£
- * ·Ö¿âµÄ¼¼ÊõÏŞÖÆ£º
- * 1.²»ÄÜ¿ç¿âÇ¿¹ØÁ¬¡£
- *    ·Ö¿âÊÇÎªÁËÌá¸ßĞÔÄÜ£¬µ«¿ç¿âÇ¿¹ØÁ¬ĞÔÄÜÊ®·ÖµÍÏÂ£¨Àı:oracleµÄdblink)
- *    ¼¼ÊõÊµÏÖÄÑ¶ÈÌ«´ó£¬Ö»ÄÜ´Ó¸÷¸ö¿âÖĞ×÷Êı²éÑ¯×ã¹»ÍêÕûµÄÊı¾İÈ»ºóÔÚÄÚ´æÖĞÁ¬½ÓÉ¸Ñ¡£¬ºÄ·Ñ×ÊÔ´Ì«¶à£¬µÃ²»³¥Ê§¡£
- * 2.·Ö²¼Ê½ÊÂÎñºÜÄÑ×ö£¬Ó¦ÓÃ·şÎñÆ÷£¨ODA£©×ö²»µ½£¬ËùÒÔÔÚÓ¦ÓÃ·şÎñÉÏ²»ÄÜÓĞ¿ç¿âÊÂÎñ£¬¿ç¿âÊÂÎñÒ»°ã¶¼ÊÇÊı¾İ¿â²ãÃæ¿¼ÂÇ¡£
- *    Ä¿Ç°µÄ·Ö²¼Ê½ÊÂÎñ½â¾ö·½°¸ÊÇÊı¾İ¿âµÄ¶ş½×¶ÎÌá½»£¨PreCommit¡¢doCommit£©»òÈı½×¶ÎÌá½»£¨CanCommit¡¢PreCommit¡¢doCommit£©¡£
- *    ³ı´ËÖ®Íâ»¹¿ÉÒÔÒµÎñ½áºÏ¼¼Êõ¿¼ÂÇ,Èç£º
- *    Í¬Ò»¸öÊÂÎñÄÚµÄ±í¸÷×ÔÔö¼ÓÒ»¸öÊÂÎñ±í£¬°ÑÊÂÎñÊı¾İ£¨Ô­Êı¾İ¼°ĞÂÊı¾İ£©Ôİ´æµ½ÊÂÎñ±í£¬ÒÔ±¸»Ø¹öºÍÌá½»£¨CanCommit¡¢PreCommit£©£¬
- *    Ìá½»»ò»Ø¹öÊ±(DoCommit)ÔÙ´ÓÊÂÎñ±í¸üĞÂÊı¾İµ½ÒµÎñ±í¡£
- *
- * Êı¾İ¿â¼¯Èº£¨¶ÁĞ´·ÖÀë»òÕßËµÊÇÖ÷´ÓÊı¾İ¿â£©£º
- * Ìá¸ßÏµÍ³ÏìÓ¦ËÙ¶ÈµÄ´¿¼¼Êõ·½°¸£¬ÒÔ¿Õ¼ä»»ËÙ¶È¡£¶ÔÒµÎñÍ¸Ã÷£¬¸¶´øĞ§¹ûÊÇÈİÔÖ±¸·İµ«Ôö¼ÓÎ¬»¤¸´ÔÓ¶È¼°³É±¾¡£
- *   ´ÓÊı¾İ¿âµÄÊıÁ¿²»ÊÇÔ½¶àÔ½ºÃ£¬Ò²ÊÇÓĞÔ¼ÊøµÄ£¬Ô¼ÊøÈçÏÂ£¨Ö»ÊÇÀíÂÛÖµ£¬²»¿¼ÂÇÍøÂçÇÒÊı¾İ¿âÓ²ÓÃĞÔÄÜ¶¼Ò»Ñù) 
- *   Èç²â¶¨Ò»¸öÊı¾İ¿âÒ»ÃëÄÚµÄ×î´óÍÌÍÂÁ¿£ºreads + 2¡Áwrites = 1200,90%¶Á10%Ğ´,writes = 2* reads(Ğ´ºÄÊ±ÊÇ¶ÁµÄÁ½±¶)
- *   Ôò´Ó·şÎñÆ÷×î´óÊıÁ¿£ºreads/9 = writes / (N + 1) £¨N ´Ó·şÎñÆ÷×î´óÊıÁ¿)
- *   
- * ·Ö±í£º
- * ·Ö±íÊÇÎªÁËÌá¸ßµ¥¸ö¹¦ÄÜµÄÏìÓ¦ËÙ¶È£¬¶ø½øĞĞµÄÊı¾İ´æ´¢½á¹¹ÓÅ»¯·½°¸¡£
- *  1.Ë®Æ½·Ö±í(°´Êı¾İÄÚÈİ·Ö±í)£¬Óë·ÖÇø±íÔ­ÀíÏàÍ¬£»
- *     ODA·Ö±í·½Ê½£ºÒ»¸öÖ÷ÊÓÍ¼£¨Ò»°ãÎªÎï»¯ÊÓÍ¼)ÒÔ¼°¶à¸ö×ÓÎïÀí±í¡£
- *  
- *  2.´¹Ö±·Ö±í£¨°´×Ö¶Î·Ö±í)£¬Ò»°ã²»×÷´ËÀà·Ö±í£¬ÒòÎªÕâÑù·Ö±í¶Ô³£¹æµÄ²éÑ¯ÓĞ·´×÷ÓÃ£¨Ôö¼Ó¸´ÔÓĞÔ¡¢½µµÍ²éÑ¯ËÙ¶È)£»
- *     µ«ÓĞÒ»Ğ©´ó×Ö¶ÎÈç Blob¡¢Clob×Ö¶Î»òÀäÈÈ²»¾ùµÄÊı¾İ£¨±êÌâ¡¢×÷Õß¡¢·ÖÀà¡¢ÎÄÕÂÄÚÈİÓëä¯ÀÀÁ¿¡¢»Ø¸´ÊıµÈÍ³¼ÆĞÅÏ¢)
- *     ÎªÁËÌá¸ß±íµÄ´¦ÀíËÙ¶ÈºÍ¼õÉÙ¶Ô´ó×Ö¶Î²Ù×÷»òÎªÁË×ö»º´æ¶ø´¹Ö±·Ö¸î¡£
- ========================================================================================================*/
-
-using MYear.ODA.Adapter;
 using System;
-using System.Collections.Generic;
 using System.Data;
-using System.Data.Common;
-using System.Security.Cryptography;
-using System.Text;
-using System.Timers;
+using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace MYear.ODA
 {
     /// <summary>
-    /// Êı¾İ¿â·ÃÎÊÉÏÏÂÎÄ
+    /// æ•°æ®åº“è®¿é—®ä¸Šä¸‹æ–‡
     /// </summary>
-    public class ODAContext
+    public class ODAContext : IDisposable
     {
-        #region Êı¾İ¿âÁ¬½Ó¹ÜÀí
-        public static ODAConfiguration ODAConfig { get; private set; }
-        public static void SetODAConfig(DbAType DbType, string ConectionString)
-        {
-            if (string.IsNullOrWhiteSpace(ConectionString))
-                throw new ODAException(30010, "DataBase Conection String should be setted.");
-            ODAConfig = new ODAConfiguration()
-            {
-                Pattern = ODAPattern.Single,
-                ODADataBase = new ODAConnect()
-                {
-                    DBtype = DbType,
-                    ConnectionString = ConectionString
-                }
-            };
-        }
-        public int CommandTimeOut { get; set; }
-        public static void SetODAConfig(ODAConfiguration Config)
-        {
-            if (Config == null)
-                throw new ODAException(30011, "Config can be null.");
-            if (Config.Pattern == ODAPattern.Dispersed)
-            {
-                if (Config.DispersedDataBase == null || Config.DispersedDataBase.Length == 0)
-                    throw new ODAException(30012, "Dispersed DataBase can be null.");
-                foreach (var Db in Config.DispersedDataBase)
-                {
-                    if (string.IsNullOrWhiteSpace(Db.DataBaseId))
-                        throw new ODAException(30013, "Dispersed DataBase ID should be setted.");
-                }
-            }
-            else if (Config.Pattern == ODAPattern.MasterSlave)
-            {
-                if (Config.ODADataBase == null || string.IsNullOrWhiteSpace(Config.ODADataBase.ConnectionString))
-                    throw new ODAException(30014, "Master DataBase should be setted.");
-            }
-            else
-            {
-                if (Config.ODADataBase == null || string.IsNullOrWhiteSpace(Config.ODADataBase.ConnectionString))
-                    throw new ODAException(30015, "DataBase should be setted.");
-            }
-            ODAConfig = Config;
-        }
-
-        private static double? _DBTimeDiff = null;
-        private IDBAccess NewDBConnect(DbAType dbtype, string Connecting)
-        {
-            IDBAccess DBA = null;
-            switch (dbtype)
-            {
-                case DbAType.DB2:
-                    DBA = new DbADB2(Connecting);
-                    break;
-                case DbAType.MsSQL:
-                    DBA = new DbAMsSQL(Connecting);
-                    break;
-                case DbAType.MySql:
-                    DBA = new DbAMySql(Connecting);
-                    break;
-#if NET_FW
-                case DbAType.OdbcInformix:
-                    DBA = new DbAOdbcInformix(Connecting);
-                    break;
-                case DbAType.OledbAccess:
-                    DBA = new DbAOledbAccess(Connecting);
-                    break;
-#endif
-                case DbAType.Oracle:
-                    DBA = new DbAOracle(Connecting);
-                    break;
-                case DbAType.SQLite:
-                    DBA = new DbASQLite(Connecting);
-                    break;
-
-                case DbAType.Sybase:
-                    DBA = new DbASybase(Connecting);
-                    break;
-
-            }
-            if (this.CommandTimeOut != 0)
-                DBA.CommandTimeOut = this.CommandTimeOut;
-            return DBA;
-        }
+        #region å…¨å±€è®¾å®š
+        private readonly object _timeSync = new object();
+        private double? _DBTimeDiff = null;
+        private DateTime _DBTimeSyncAt = DateTime.MinValue;
+        private IDBAccess _hookedDBAccess;
+        private Action<IDbCommand> _executedHandler;
+        public static event ODAExecutedEventHandler OnSQLExecuted;
+        //public static ODAConfiguration ODAConfig { get; private set; }
         #endregion
+
+        #region æ•°æ®åº“è¿æ¥ä¸Šä¸‹æ–‡ç®¡ç†
         /// <summary>
-        /// ĞÂ½¨ODAContext²úÉúµÄODAÁ¬½ÓÊµÀı
+        /// æ•°æ®åº“è®¿é—®ä»£ç†
         /// </summary>
-        private ODAConnect _Conn = null;
+        public IDBAccess DBAccess { get;set;}
+        public ODATransaction Transaction { get; private set; }
         /// <summary>
-        ///  ODAÁ¬½ÓÊµÀıÓÉÅäÖÃÎÄ¼şÖĞÉú²ú
+        /// äº‹åŠ¡èµ„æºåç§°ï¼Œäº‹åŠ¡é”å®šèµ„æºçš„é¡ºåº
         /// </summary>
-        private bool _IsConfig = false;
+        public string[] RegularObject { get; set; }
+
+        /// <summary>
+        /// æ˜¯å¦å…è®¸ ä¸å¸¦whereæ¡ä»¶å…¨è¡¨ delete æˆ– update 
+        /// </summary>
+        public bool CanFullTable { get; set; } = false;
+        /// <summary>
+        /// è¯­å¥æ‰§è¡Œè¶…æ—¶è®¾å®šï¼Œé»˜è®¤ä¸º30ç§’ã€‚
+        /// </summary>
+        public event GenerateSqlEventHandler OnGenerateSql;
+        public event IssueSqlEventHandler OnIssueSql; 
         public ODAContext()
         {
-            if (ODAConfig == null)
-                throw new ODAException(30001, "ODAConfig was not setted!");
-            _IsConfig = true;
+            this.Transaction = new ODATransaction();
         }
-        public ODAContext(DbAType DbType, string ConectionString)
-        {
-            if (string.IsNullOrWhiteSpace(ConectionString))
-                throw new ODAException(30002, "DataBase Conection String should be setted.");
-            _Conn = new ODAConnect()
-            {
-                DBtype = DbType,
-                ConnectionString = ConectionString
-            };
-            _IsConfig = false;
-        }
+
         /// <summary>
-        /// Êı¾İ¿âµ±Ç°µÄÊ±¼ä
+        /// æ•°æ®åº“å½“å‰çš„æ—¶é—´
         /// </summary>
         public DateTime DBDatetime
         {
             get
-            {   /////µÚÒ»´ÎÈ¡Êı¾İ¿âÊ±¼ä,²¢±£´æÓë±¾µØµÄÊ±¼ä²îÒì,ÏÂÒ»´ÎÈ¡±¾µØÊ±¼ä
-                if (_DBTimeDiff == null)
+            {
+                DateTime dateTime = DateTime.Now;
+                /////ç¬¬ä¸€æ¬¡å–æ•°æ®åº“æ—¶é—´,å¹¶ä¿å­˜ä¸æœ¬åœ°çš„æ—¶é—´å·®å¼‚,ä¸‹ä¸€æ¬¡å–æœ¬åœ°æ—¶é—´
+                lock (_timeSync)
                 {
-                    if (!_IsConfig)
+                    if (_DBTimeDiff != null && dateTime - _DBTimeSyncAt < TimeSpan.FromDays(1) && dateTime >= _DBTimeSyncAt)
                     {
-                        if (string.IsNullOrWhiteSpace(_Conn.ConnectionString))
-                            _DBTimeDiff = (NewDBConnect(_Conn.DBtype, _Conn.ConnectionString).GetDBDateTime() - DateTime.Now).TotalSeconds;
+                        return dateTime.AddSeconds(_DBTimeDiff.Value);
                     }
-                    else if (ODAConfig != null)
-                    {
-                        if (ODAConfig.Pattern == ODAPattern.Single || ODAConfig.Pattern == ODAPattern.MasterSlave)
-                        {
-                            if (!string.IsNullOrWhiteSpace(ODAConfig.ODADataBase.ConnectionString))
-                            {
-                                _DBTimeDiff = (NewDBConnect(ODAConfig.ODADataBase.DBtype, ODAConfig.ODADataBase.ConnectionString).GetDBDateTime() - DateTime.Now).TotalSeconds;
-                            }
-                        }
-                        else if (ODAConfig.DispersedDataBase != null && ODAConfig.DispersedDataBase.Length > 0)
-                        {
-                            foreach (var db in ODAConfig.DispersedDataBase)
-                            {
-                                if (!string.IsNullOrWhiteSpace(db.ConnectionString))
-                                {
-                                    _DBTimeDiff = (NewDBConnect(db.DBtype, db.ConnectionString).GetDBDateTime() - DateTime.Now).TotalSeconds;
-                                }
-                                break;
-                            }
-                        }
-                    }
-                    if (_DBTimeDiff == null)
-                        _DBTimeDiff = 0;
+                    if (DBAccess == null)
+                        throw new ODAException(30002, "DBAccess Not setted!");
+                    DateTime dbDateTime = DBAccess.GetDBDateTime();
+                    _DBTimeDiff = (dbDateTime - dateTime).TotalSeconds;
+                    _DBTimeSyncAt = dateTime;
+                    return dbDateTime;
                 }
-                return DateTime.Now.AddSeconds(_DBTimeDiff.Value);
             }
         }
 
+        private int _Alias = 0;
+        protected virtual string GetAlias()
+        {
+            int index = System.Threading.Interlocked.Increment(ref _Alias) - 1;
+            string Alias = string.Format("T{0}", index);
+            return Alias;
+        }
+
         /// <summary>
-        /// »ñÈ¡µ±Ç°Êı¾İ¿â·ÃÎÊÉÏÏÂÎÄµÄ·ÃÎÊÃüÁîÊµÁĞ
+        /// è·å–å½“å‰æ•°æ®åº“è®¿é—®ä¸Šä¸‹æ–‡çš„è®¿é—®å‘½ä»¤å®åˆ—
         /// </summary>
-        /// <typeparam name="U">ÃüÁîÀàĞÍ</typeparam>
-        /// <param name="Schema">±ğÃû</param>
+        /// <typeparam name="U">å‘½ä»¤ç±»å‹</typeparam>
+        /// <param name="Schema">åˆ«å</param>
         /// <returns></returns>
         public virtual U GetCmd<U>(string Schema = "") where U : IODACmd, new()
         {
-            U cmd = new U();
-            cmd.GetDBAccess = GetDBAccess;
+            U cmd = new U(); 
             if (!string.IsNullOrWhiteSpace(Schema))
                 cmd.Schema = Schema;
             cmd.Alias = this.GetAlias();
             cmd.GetAlias = this.GetAlias;
-            cmd.DBCharSet = Encoding.UTF8;
+            cmd.GetDBAccess = this.GetDBAccess;
+            cmd.GenerateSql = this.OnGenerateSql;
+            cmd.CanFullTable = this.CanFullTable;
             return cmd;
         }
-
-        #region ÊÂÎñ¹ÜÀí
-        private ODATransaction _Tran = null;
         /// <summary>
-        /// Ö¸Ê¾ÊÇ·ñÒÑÆô¶¯ÁËÊÂÎñ
+        /// Cmdä¸‹å‘SQLè·å–æ•°æ®åº“è®¿é—®ä»£ç† DBAccess,
+        /// æ¯ä¸ªDMLæ‰§è¡Œå‰éƒ½è¦è·å– IDBAccessã€‚
         /// </summary>
-        public bool IsTransactionBegined { get { return _Tran != null; } }
+        /// <param name="ODASql"></param>
+        /// <returns></returns>
+        protected virtual IDBAccess GetDBAccess(ODAScript ODASql)
+        {
+            var arg = new IssueSqlEventArg() { Transaction = this.Transaction, DBAccess = this.DBAccess, SqlParams = ODASql };
+            this.OnIssueSql?.Invoke(this, arg);
+
+            if (arg.DBAccess == null)
+                throw new ODAException(30001, string.Format("DBAccess Not setted!"));
+
+            if (this.Transaction.IsBegined && ODASql.ScriptType != DMLType.Select)
+            {
+                this.CheckTransaction(ODASql);
+            }
+
+            if (!ReferenceEquals(arg.DBAccess, _hookedDBAccess))
+            {
+                if (_hookedDBAccess != null && _executedHandler != null)
+                    _hookedDBAccess.ExecutedSqlCommand -= _executedHandler;
+                IDBAccess hookedDBAccess = arg.DBAccess;
+                _hookedDBAccess = hookedDBAccess;
+                _executedHandler = (cmd) =>
+                {
+                    this.LastSQL = cmd.CommandText;
+                    this.SQLParams = null;
+                    if (cmd.Parameters != null && cmd.Parameters.Count > 0)
+                    {
+                        this.SQLParams = new object[cmd.Parameters.Count]; 
+                        for(int i = 0; i < cmd.Parameters.Count; i++) 
+                            this.SQLParams[i] = cmd.Parameters[i];
+                    }
+                    OnSQLExecuted?.Invoke(this, new ExecutedEventArgs()
+                    {
+                        DBA = hookedDBAccess,
+                        SQL = this.LastSQL,
+                        SqlParams = this.SQLParams
+                    });
+                };
+                hookedDBAccess.ExecutedSqlCommand += _executedHandler;
+            }
+            return arg.DBAccess;
+        }
+
+        #endregion
+
+        #region äº‹åŠ¡ç®¡ç†
         /// <summary>
-        /// ¿ªÆôÊÂÎñ£¬Ä¬ÈÏ30Ãë³¬Ê±
+        /// æŒ‡ç¤ºæ˜¯å¦å·²å¯åŠ¨äº†äº‹åŠ¡
+        /// </summary>
+        // private  bool _IsTransactionBegined = false;
+        //private int _TransactionTimeout = 30;
+        /// <summary>
+        /// å¼€å¯äº‹åŠ¡ï¼Œé»˜è®¤30ç§’è¶…æ—¶
         /// </summary>
         public virtual void BeginTransaction()
         {
             BeginTransaction(30);
         }
         /// <summary>
-        /// ¿ªÆôÊÂÎñ
+        /// å¼€å¯äº‹åŠ¡
         /// </summary>
-        /// <param name="TimeOut">ÊÂÎñ³¬Ê±Ê±³¤£¬Ğ¡ÓÚ»òµÈÓÚ0Ê±ÊÂÎñ²»»á³¬Ê±,µ¥Î»:Ãë</param>
+        /// <param name="TimeOut">äº‹åŠ¡è¶…æ—¶æ—¶é•¿ï¼Œå°äºæˆ–ç­‰äº0æ—¶äº‹åŠ¡ä¸ä¼šè¶…æ—¶,å•ä½:ç§’</param>
         /// <returns></returns>
-        public virtual void BeginTransaction(int TimeOut)
+        public void BeginTransaction(int TimeOut)
         {
-            if (_Tran != null)
+            if (this.Transaction.IsBegined )
                 throw new ODAException(30021, "Transaction had begun!");
-            _Tran = new ODATransaction(TimeOut);
-            _Tran.TransactionTimeOut = this.RollBack;
-            var Sql = new ODAScript()
+            if (this.DBAccess == null)
+                throw new ODAException(30001, "DBAccess Not setted!");
+            this.Transaction.Begin(TimeOut);
+            try
             {
-                ScriptType = SQLType.BeginTransation,
-            };
-            Sql.SqlScript.Append("Begin Tran:" + _Tran.TransactionId);
-            FireODASqlEvent(new ExecuteEventArgs()
+                this.DBAccess.SetTransaction(this.Transaction);
+            }
+            catch
             {
-                SqlParams = Sql,
-            });
+                try
+                {
+                    if (this.Transaction.IsBegined)
+                        this.Transaction.RollBack();
+                }
+                catch { }
+                throw;
+            }
         }
+
         /// <summary>
-        /// Ìá½»ÊÂÎñ
+        /// æäº¤äº‹åŠ¡
         /// </summary>
         public void Commit()
         {
-            if (_Tran != null)
-            {
-                var Sql = new ODAScript()
-                {
-                    ScriptType = SQLType.Commit,
-                };
-                Sql.SqlScript.Append("Commit Tran:" + _Tran.TransactionId);
-                FireODASqlEvent(new ExecuteEventArgs()
-                {
-                    SqlParams = Sql,
-                });
-                _Tran.Commit();
-                _Tran = null;
-            }
+            Transaction.Commit();
         }
         /// <summary>
-        /// »Ø¹öÊÂÎñ
+        /// å›æ»šäº‹åŠ¡
         /// </summary>
         public void RollBack()
         {
-            if (_Tran != null)
-            {
-                _Tran.RollBack();
-                var Sql = new ODAScript()
-                {
-                    ScriptType = SQLType.Rollback,
-                };
-                Sql.SqlScript.Append("Rollback Tran:" + _Tran.TransactionId);
-                FireODASqlEvent(new ExecuteEventArgs()
-                {
-                    SqlParams = Sql,
-                });
-                _Tran = null;
-            }
+            Transaction.RollBack();
         }
         /// <summary>
-        /// ·ÀÖ¹ËÀËø£¬¼ì²éÊÂÎñ¶ÔÏóµÄË³Ğò
+        /// æ£€æŸ¥äº‹åŠ¡å¯¹è±¡çš„é¡ºåºï¼Œé˜²æ­¢æ­»é”ã€‚
         /// </summary>
         /// <param name="Cmd"></param>
         protected void CheckTransaction(ODAScript Cmd)
         {
-            if (ODAConfig != null && ODAConfig.RegularObject != null && ODAConfig.RegularObject.Length > 0)
-            {
-                if (_Tran == null || _Tran.CurrentObject == null)
-                    return;
-                int MaxSeq = 0;
-                for (int i = 0; i < ODAConfig.RegularObject.Length; i++)
-                {
-                    if (_Tran.CurrentObject == ODAConfig.RegularObject[i])
-                        MaxSeq = i;
-                }
-                if (Cmd.TableList != null && Cmd.TableList.Count > 0)
-                {
-                    for (int i = 0; i < ODAConfig.RegularObject.Length; i++)
-                    {
-                        if (Cmd.TableList[0] == ODAConfig.RegularObject[i])
-                        {
-                            if (i >= MaxSeq)
-                            {
-                                _Tran.CurrentObject = Cmd.TableList[0];
-                                return;
-                            }
-                            throw new ODAException(30022, string.Format("Access ojbect [{0}] Not orderly", Cmd.TableList[0]));
-                        }
-                    }
-                }
-            }
-        }
-        #endregion
+            // æ²¡æœ‰è®¾å®šäº‹åŠ¡å¯¹è±¡çš„é¡ºåºï¼Œæˆ–è€…å‘½ä»¤æ²¡æœ‰å¯è¿½è¸ªçš„è¡¨
+            if (RegularObject == null || RegularObject.Length < 2 || Cmd.TableList == null || Cmd.TableList.Count == 0)
+                return;
 
-        #region ¿âÊı¾İÂ·ÓÉËã·¨ 
-        private ODAConnect GetConnect(ODAScript ODASql)
-        {
-            if (!_IsConfig)
+            int LastIdx = -1;
+            int NextIdx = -1;
+            string nextTable = Cmd.TableList[0];
+            ///åœ¨äº‹åŠ¡ä¸­ï¼Œæœ€è¿‘é”å®šçš„æ•°æ®åº“èµ„æºçš„åºå·ã€‚
+            for (int i = 0; i < RegularObject.Length; i++)
             {
-                return _Conn;
-            }
-            else
-            {
-                switch (ODAConfig.Pattern)
+                ///ä¸Šä¸€æ¬¡é”å®šçš„æ•°æ®åº“å¯¹è±¡
+                if (RegularObject[i] == Transaction.LastTranObject)
                 {
-                    case ODAPattern.Single:
-                        return ODAConfig.ODADataBase;
-                    case ODAPattern.MasterSlave:
-                        if (ODASql.ScriptType == SQLType.Select && _Tran == null)
-                        {
-                            if (ODAConfig.DispersedDataBase != null && ODAConfig.DispersedDataBase.Length > 0)
-                            {
-                                int curDate = int.Parse(System.DateTime.Now.ToString("ssfffff"));
-                                int curDt = curDate % ODAConfig.DispersedDataBase.Length;
-                                return ODAConfig.DispersedDataBase[curDt];
-                            }
-                        }
-                        ///Ã»ÓĞÕÒµ½´ÓÊı¾İ¿âÔò·µ»ØÖ÷Êı¾İ¿â
-                        return ODAConfig.ODADataBase;
-                    case ODAPattern.Dispersed:
-                        if (string.IsNullOrWhiteSpace(ODASql.DataBaseId))
-                        {
-                            return ODAConfig.ODADataBase;
-                        }
-                        else
-                        {
-                            foreach (var db in ODAConfig.DispersedDataBase)
-                            {
-                                if (ODASql.DataBaseId == db.DataBaseId)
-                                    return db;
-                            }
-                        }
-                        throw new ODAException(30031, string.Format("Can not rout to Dispersed DataBase[{0}]", ODASql.DataBaseId));
-                    default:
-                        throw new ODAException(30032, string.Format("Can not rout to Dispersed DataBase[{0}]", "Impossible Exception"));
+                    LastIdx = i;
+                    continue;
+                }
+                ///è¿™ä¸€æ¬¡è¦é”å®šçš„å¯¹è±¡
+                if (RegularObject[i] == nextTable)
+                {
+                    NextIdx = i;
+                    break;
                 }
             }
-        }
-
-        /// <summary>
-        /// ·Ö¿âÂ·ÓÉÆ÷,Èç¹û²Ù×÷´æÔÚÊÂÎñ,·µ»ØµÄDBÁ¬½ÓÒÑÔÚÊÂÎñÖĞ
-        /// Êı¾İ¿âÖ÷´Ó¼¯Èº
-        /// </summary>
-        /// <param name="ODASql"></param> 
-        /// <returns></returns>
-        private IDBAccess DatabaseRouting(ODAScript ODASql)
-        {
-            ODAConnect conn = GetConnect(ODASql);
-            if (_Tran == null)
-            {
-                return NewDBConnect(conn.DBtype, conn.ConnectionString);
-            }
-            else
-            {
-                this.CheckTransaction(ODASql);
-                if (_Tran.TransDB.ContainsKey(conn.ConnectionString))
-                {
-                    return _Tran.TransDB[conn.ConnectionString];
-                }
-                else
-                {
-                    IDBAccess DBA = NewDBConnect(conn.DBtype, conn.ConnectionString);
-                    DBA.BeginTransaction();
-                    _Tran.DoCommit += DBA.Commit;
-                    _Tran.RollBacking += DBA.RollBack;
-                    _Tran.TransDB.Add(conn.ConnectionString, DBA);
-                    return DBA;
-                }
-            }
+            if (NextIdx < 0)
+                return;
+            if (LastIdx >= 0 && NextIdx < LastIdx)
+                throw new ODAException(30022, string.Format("Access object [{0}] Not orderly", nextTable));
+            Transaction.LastTranObject = nextTable;
         }
 
         #endregion
-        #region SQLÓï¾äÖ´ĞĞ¡££¨´ıÀ©Õ¹£ºÊ¹ÓÃÏûÏ¢¶ÓÁĞÊµÏÖ¶àÊı¾İÊµÊ±Í¬²½£©
-        private static event ODASqlEventHandler _CurrentExecutingODASql;
-        public static event ODASqlEventHandler CurrentExecutingODASql
-        {
-            add
-            {
-                if (_CurrentExecutingODASql != null)
-                {
-                    Delegate[] dls = _CurrentExecutingODASql.GetInvocationList();
-                    foreach (Delegate dl in dls)
-                        if (dl.Method == value.Method)
-                            return;
-                }
-                _CurrentExecutingODASql += value;
-            }
-            remove
-            {
-                _CurrentExecutingODASql -= value;
-            }
-        }
-        private static event Action<string, object[]> _CurrentExecutingSql;
-        public static event Action<string, object[]> CurrentExecutingSql
-        {
-            add
-            {
-                if (_CurrentExecutingSql != null)
-                {
-                    Delegate[] dls = _CurrentExecutingODASql.GetInvocationList();
-                    foreach (Delegate dl in dls)
-                        if (dl.Method == value.Method)
-                            return;
-                }
-                _CurrentExecutingSql += value;
-            }
-            remove
-            {
-                _CurrentExecutingSql -= value;
-            }
-        }
 
-        public static ODAScript LastODASQL { get; private set; }
+        #region SQLè¯­å¥æ‰§è¡Œã€‚
         public string LastSQL { get; private set; }
         public object[] SQLParams { get; private set; }
-        private void FireODASqlEvent(ExecuteEventArgs args)
-        {
-            LastODASQL = args.SqlParams;
-            _CurrentExecutingODASql?.Invoke(this, args);
-        }
-
-        private void ExecutingCommand(IDbCommand AdoCmd)
-        {
-            LastSQL = AdoCmd.CommandText;
-            object[] pms = null;
-            if (AdoCmd.Parameters != null)
-            {
-                pms = new object[AdoCmd.Parameters.Count];
-                try
-                {
-                    AdoCmd.Parameters.CopyTo(pms, 0);
-                }
-                catch
-                {
-                    for (int i = 0; i < AdoCmd.Parameters.Count; i++)
-                    {
-                        pms[i] = AdoCmd.Parameters[i];
-                    }
-                }
-                SQLParams = pms;
-            }
-            _CurrentExecutingSql?.Invoke(LastSQL, pms);
-
-        }
-
         public string DebugSQL
         {
             get
@@ -479,6 +248,20 @@ namespace MYear.ODA
                 return GetDebugSql(LastSQL, SQLParams);
             }
         }
+        /// <summary>
+        /// Detach this context from adapter callbacks without closing the adapter.
+        /// </summary>
+        public void Dispose()
+        {
+            if (_hookedDBAccess != null && _executedHandler != null)
+                _hookedDBAccess.ExecutedSqlCommand -= _executedHandler;
+            _executedHandler = null;
+            _hookedDBAccess = null;
+        }
+        /// <summary>
+        /// Produce a human-readable, clearly non-executable representation for diagnostics.
+        /// Values are quoted for display only; use the real parameters when executing SQL.
+        /// </summary>
         private string GetDebugSql(string Sql, params object[] prms)
         {
             string debugSql = Sql;
@@ -486,72 +269,49 @@ namespace MYear.ODA
             {
                 foreach (object op in prms)
                 {
-                    DbParameter p = op as DbParameter;
-                    if (p.Value != null)
+                    IDataParameter p = op as IDataParameter;
+                    if (p != null)
                     {
-                        string ParamsValue = p.Value.ToString();
-                        string ParamsName = p.ParameterName;
-                        switch (p.DbType)
+                        string ParamsValue;
+                        if (p.Value == null || p.Value == DBNull.Value)
+                            ParamsValue = "NULL";
+                        else
                         {
-                            case DbType.Byte:
-                            case DbType.Currency:
-                            case DbType.Decimal:
-                            case DbType.Double:
-                            case DbType.Int16:
-                            case DbType.Int32:
-                            case DbType.Int64:
-                            case DbType.UInt16:
-                            case DbType.UInt32:
-                            case DbType.UInt64:
-                            case DbType.VarNumeric:
-                            case DbType.SByte:
-                            case DbType.Single:
-                                break;
-
-                            case DbType.Time:
-                            case DbType.DateTime2:
-                            case DbType.DateTimeOffset:
-                            case DbType.Date:
-                            case DbType.DateTime:
-                            case DbType.String:
-                            case DbType.AnsiStringFixedLength:
-                            case DbType.StringFixedLength:
-                            case DbType.AnsiString:
-                            case DbType.Xml:
-                            case DbType.Guid:
-                            case DbType.Binary:
-                            case DbType.Boolean:
-                            case DbType.Object:
-                                ParamsValue = "'" + ParamsValue + "'";
-                                break;
+                            switch (p.DbType)
+                            {
+                                case DbType.Byte:
+                                case DbType.Currency:
+                                case DbType.Decimal:
+                                case DbType.Double:
+                                case DbType.Int16:
+                                case DbType.Int32:
+                                case DbType.Int64:
+                                case DbType.UInt16:
+                                case DbType.UInt32:
+                                case DbType.UInt64:
+                                case DbType.VarNumeric:
+                                case DbType.SByte:
+                                case DbType.Single:
+                                    ParamsValue = Convert.ToString(p.Value, CultureInfo.InvariantCulture);
+                                    break;
+                                case DbType.Binary:
+                                    byte[] bytes = p.Value as byte[];
+                                    ParamsValue = bytes == null ? "NULL" : "<binary:" + bytes.Length.ToString(CultureInfo.InvariantCulture) + ">";
+                                    break;
+                                default:
+                                    ParamsValue = "'" + Convert.ToString(p.Value, CultureInfo.InvariantCulture).Replace("'", "''") + "'";
+                                    break;
+                            }
                         }
-                        System.Text.RegularExpressions.Regex rgx = new System.Text.RegularExpressions.Regex("(" + ParamsName + "\\b|\\t)");
-                        debugSql = rgx.Replace(debugSql, ParamsValue);
+                        string ParamsName = p.ParameterName;
+                        if (string.IsNullOrEmpty(ParamsName))
+                            continue;
+                        Regex rgx = new Regex(Regex.Escape(ParamsName) + "(?![A-Za-z0-9_])");
+                        debugSql = rgx.Replace(debugSql, match => ParamsValue);
                     }
                 }
             }
             return debugSql;
-        }
-
-        protected virtual IDBAccess GetDBAccess(ODAScript ODASql)
-        {
-            IDBAccess DBA = DatabaseRouting(ODASql);
-            if (DBA.ExecutingCommand == null)
-                DBA.ExecutingCommand = ExecutingCommand;
-            ExecuteEventArgs arg = new ExecuteEventArgs()
-            {
-                DBA = DBA,
-                SqlParams = ODASql,
-            };
-            FireODASqlEvent(arg);
-            return arg.DBA;
-        }
-        private int _Alias = 0;
-        protected virtual string GetAlias()
-        {
-            string Alias = string.Format("T{0}", _Alias);
-            _Alias++;
-            return Alias;
         }
         #endregion
     }

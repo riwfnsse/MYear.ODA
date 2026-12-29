@@ -1,41 +1,127 @@
 ﻿using MYear.ODA;
 using MYear.ODA.Cmd;
 using MYear.ODA.Model;
-using System;
-using System.Collections.Generic;
 using System.Data;
-using System.Linq;
-using System.Text;
 
 namespace MYear.Demo
 {
     public class Advance
     {
 
-        [Demo(Demo = FuncType.Advance, MethodName = "Transaction", MethodDescript = "事务")]
-        public static object Transaction()
+        [Demo(Demo = FuncType.Advance, MethodName = "TransactionSucc", MethodDescript = "成功事务")]
+        public static object TransactionSuccess()
         {
-            ODAContext ctx = new ODAContext();
-            var U1 = ctx.GetCmd<CmdSysUser>();
+            ODAContext ctx = BizContext.GetContext();
+            var U1 = ctx.GetCmd<SysUser>();
+            var U = ctx.GetCmd<SysUser>();
+            string USER_ACCOUNT = Guid.NewGuid().ToString("N"); 
+            U1.Insert(U.STATUS == "O",
+                U1.USER_ACCOUNT == USER_ACCOUNT,
+                   U1.CREATED_BY == "User1",
+                   U1.LAST_UPDATED_BY == "User1",
+                   U1.LAST_UPDATED_DATE == DateTime.Now,
+                   U1.CREATED_DATE == DateTime.Now,
+                   U1.USER_NAME == "TransactionSuccess, 无事务Insert",
+                   U1.USER_PASSWORD == "123",
+                   U1.FE_MALE == "M",
+                   U1.FAIL_TIMES == 0,
+                   U1.IS_LOCKED == "N");
+
+            string USER_ACCOUNT1 = Guid.NewGuid().ToString("N");
+            List<SYS_USER> data = null;
             ctx.BeginTransaction();
+            
             try
             {
-                var U = ctx.GetCmd<CmdSysUser>();
-                U.Where(U.ColUserAccount == "User1", U.ColIsLocked == "N", U.ColStatus == "O", U.ColEmailAddr.IsNotNull)
-                 .Update(
-                    U.ColUserName == "新的名字", U.ColIsLocked == "Y"
-                    ); 
-                U1.Insert(U.ColStatus == "O", U1.ColCreatedBy == "User1", U1.ColLastUpdatedBy == "User1", U1.ColLastUpdatedDate == DateTime.Now, U1.ColCreatedDate == DateTime.Now,
-                    U1.ColUserAccount == "Nyear", U1.ColUserName == "多年", U1.ColUserPassword == "123", U1.ColFeMale == "M", U1.ColFailTimes == 0, U1.ColIsLocked == "N");
-                 
+                ////成功事务
+                U1.Insert(U.STATUS == "O",
+                    U1.CREATED_BY == "User1", 
+                    U1.LAST_UPDATED_BY == "事务里Insert，成功事务",
+                    U1.LAST_UPDATED_DATE == DateTime.Now,
+                    U1.CREATED_DATE == DateTime.Now,
+                    U1.USER_ACCOUNT == USER_ACCOUNT1,
+                    U1.USER_NAME == "事务里Insert，成功事务",
+                    U1.USER_PASSWORD == "123", 
+                    U1.FE_MALE == "M",
+                    U1.FAIL_TIMES == 0,
+                    U1.IS_LOCKED == "N");
+
+                U.Where(U.USER_ACCOUNT == USER_ACCOUNT, 
+                    U.IS_LOCKED == "N", 
+                    U.STATUS == "O",
+                    U.EMAIL_ADDR.IsNotNull)
+                 .Update( U.USER_NAME == "TransactionSuccess  测试 Update", U.IS_LOCKED == "Y");
+
+
+                data = U1.Where(U1.USER_NAME.ContainLeft("TransactionSuccess") & U1.CREATED_DATE > DateTime.Now.AddSeconds(-2)).SelectM();
                 ctx.Commit();
             }
             catch
             {
-                ctx.RollBack();
-            }
-            return null;
+                ctx.RollBack(); 
+            } 
+            return data;
+        }
 
+        [Demo(Demo = FuncType.Advance, MethodName = "TransactionFail", MethodDescript = "失败事务")]
+        public static object TransactionFail()
+        {
+            ODAContext ctx = BizContext.GetContext();
+            var U1 = ctx.GetCmd<SysUser>();
+            var U = ctx.GetCmd<SysUser>();
+            var SU = ctx.GetCmd<SysUser>();
+
+            string USER_ACCOUNT = Guid.NewGuid().ToString("N"); 
+            U1.Insert(U.STATUS == "O",
+                U1.USER_ACCOUNT == USER_ACCOUNT,
+                   U1.CREATED_BY == "User1",
+                   U1.LAST_UPDATED_BY == "TransactionFail 无事务",
+                   U1.LAST_UPDATED_DATE == DateTime.Now,
+                   U1.CREATED_DATE == DateTime.Now,
+                   U1.USER_NAME == "无事务Insert , " + USER_ACCOUNT,
+                   U1.USER_PASSWORD == "123",
+                   U1.FE_MALE == "M",
+                   U1.FAIL_TIMES == 0,
+                   U1.IS_LOCKED == "N");
+
+
+            List<SYS_USER> data = null;
+            ctx.BeginTransaction();
+            try
+            {
+                string USER_ACCOUNT1 = Guid.NewGuid().ToString("N");
+                ////失败事务
+                U1.Insert(U1.STATUS == "O",
+                    U1.CREATED_BY == "User1",
+                    U1.LAST_UPDATED_BY == "User1",
+                    U1.LAST_UPDATED_DATE == DateTime.Now,
+                    U1.CREATED_DATE == DateTime.Now,
+                    U1.USER_ACCOUNT == USER_ACCOUNT1,
+                    U1.USER_NAME == "TransactionFail 事务中，能正常插入",
+                    U1.USER_PASSWORD == "123",
+                    U1.FE_MALE == "M",
+                    U1.FAIL_TIMES == 0,
+                    U1.IS_LOCKED == "N");
+
+                ////失败事务
+                U.Insert(U.STATUS == "O",
+                    U.CREATED_BY == "User1",
+                    U.LAST_UPDATED_BY == "User1",
+                    U.LAST_UPDATED_DATE == DateTime.Now,
+                    U.CREATED_DATE == DateTime.Now,
+                    U.USER_ACCOUNT == USER_ACCOUNT,
+                    U.USER_NAME == "TransactionFail 事务中，主键冲突失败",
+                    U.USER_PASSWORD == "123",
+                    U.FE_MALE == "M",
+                    U.FAIL_TIMES == 0,
+                    U.IS_LOCKED == "N");
+                ctx.Commit();
+            }
+            catch
+            {
+                ctx.RollBack(); 
+            }
+            return data = SU.Where(SU.USER_NAME.ContainLeft("TransactionFail").And(U1.CREATED_DATE > DateTime.Now.AddSeconds(-2))).SelectM(); ;
         }
 
         [Demo(Demo = FuncType.Advance, MethodName = "ColumnJoin", MethodDescript = "字段连接")]
@@ -100,7 +186,7 @@ namespace MYear.Demo
                 };
                 data.Rows.Add(dr);
             }
-            List<SYS_USER> DataList = ODA.DBAccess.ConvertToList<SYS_USER>(data); 
+            List<SYS_USER> DataList = ODADataReader.ConvertToList<SYS_USER>(data); 
             return DataList;
         }
 
@@ -111,10 +197,10 @@ namespace MYear.Demo
         [Demo(Demo = FuncType.Advance, MethodName = "UserSQL", MethodDescript = "自定义SQL")]
         public static object UserSQL()
         {
-            ///如果SQL语可以重复使用，或者为有程序更规范，推荐派生 ODACmd 类 重写SQL生成方法
-            ODAContext ctx = new ODAContext();
+            ///如果SQL语可以重复使用，或者为有程序更规范，推荐派生 ODACmd 类重写SQL生成方法
+            ODAContext ctx = BizContext.GetContext();
             var sql = ctx.GetCmd<SQLCmd>();
-            var data = sql.Select("SELECT * FROM SYS_USER WHERE USER_ACCOUNT = @T1", ODAParameter.CreateParam("@T1","User1"));
+            var data = sql.Select("SELECT * FROM SYS_USER WHERE USER_ACCOUNT = @T1",  ODAParameter.CreateParam("@T1","User1"));
 
             var data1 = sql.Select<DataColumn>(0, 100, "SELECT * FROM SYS_USER WHERE USER_ACCOUNT = @T1","", ODAParameter.CreateParam("@T1", "User1"));
             return data;
@@ -128,7 +214,7 @@ namespace MYear.Demo
         public static object Procedure()
         {
             ///如果SQL语可以重复使用，或者为有程序更规范，推荐派生 ODACmd 类 重写SQL生成方法
-            ODAContext ctx = new ODAContext();
+            ODAContext ctx = BizContext.GetContext();
             var sql = ctx.GetCmd<SQLCmd>();
             var data = sql.Procedure("");
             return data;
@@ -139,72 +225,10 @@ namespace MYear.Demo
         public static object RecommendProcedure()
         {
             /// 推荐派生 ODACmd 类 重写SQL生成方法
-            ODAContext ctx = new ODAContext();
+            ODAContext ctx = BizContext.GetContext();
             var sql = ctx.GetCmd<SQLCmd>();
             var data = sql.Procedure("");
             return data;
         }
-
-        [Demo(Demo = FuncType.Advance, MethodName = "SQLDebug", MethodDescript = "SQLDebug")]
-        public static object SQLDebug()
-        {
-            ODAContext ctx = new ODAContext();
-            var U = ctx.GetCmd<CmdSysUser>();
-            var data = U.Where(U.ColUserAccount == "User1", U.ColIsLocked == "N", U.ColEmailAddr.IsNotNull)
-            .SelectDynamicFirst(U.ColUserAccount, U.ColUserName, U.ColPhoneNo, U.ColEmailAddr); 
-
-            ////ODAContext.LastODASQL;属性是ODA最近生成的SQL语句块,包含了ODA 控制SQL语句(并非真正发送给数据库的SQL)、参数、语句类型、操作对象等； 
-            var ODASQL = ODAContext.LastODASQL;
-            ///ctx.LastSQL属性是最近发送给数据库的SQL；由于分页的方法是两条SQL，所以此处的SQL是最后读取数据库的SQL；
-            string sql = ctx.LastSQL;
-            ///ctx.SQLParams属性是最近发送给数据库的SQL的参数；
-            object[] param = ctx.SQLParams;  
-            return data;
-        }
-         
-        [Demo(Demo = FuncType.Advance, MethodName = "Hook", MethodDescript = "ODA钩子")] 
-        public static object Hook()
-        {
-            ///开发者可以通过ODA钩子自定义SQL路由,在SQL执行前对SQL进行修改； 
-            ODAContext.CurrentExecutingODASql += ODASqlExecutingEvent; 
-            ODAContext ctx = new ODAContext();
-            var U = ctx.GetCmd<CmdSysUser>();
-            var data = U.Where(U.ColUserAccount == "User1", U.ColIsLocked == "N", U.ColEmailAddr.IsNotNull)
-            .Select(U.ColUserAccount, U.ColUserName, U.ColPhoneNo, U.ColEmailAddr); 
-            ODAContext.CurrentExecutingODASql -= ODASqlExecutingEvent;
-            return data;
-        }
-
-        private static void ODASqlExecutingEvent(object source, ExecuteEventArgs args)
-        {
-            if (args.SqlParams.ScriptType == SQLType.Select
-                && args.SqlParams.TableList.Contains("SYS_USER"))
-            {
-                args.DBA = new ODA.Adapter.DbASQLite("Data Source=./sqlite.db"); ///改变ODA预设的数据库执行实例，重新实例化一个SQL语句执行实例。
-                args.SqlParams.ParamList.Clear();
-                args.SqlParams.SqlScript.Clear();
-                args.SqlParams.SqlScript.AppendLine(" SELECT * FROM SYS_ROLE"); ///修改将要执行的SQL语句
-            }
-        } 
-        [Demo(Demo = FuncType.Advance, MethodName = "Monitor", MethodDescript = "SQL语句监控钩子")]
-        public static object Monitor()
-        {
-            ///开发者可能通过此钩子，可以监控所有发送给数据库SQL语句及其参数。 
-            ODAContext.CurrentExecutingSql += SqlExecutingEvent;
-            ODAContext ctx = new ODAContext();
-            int total = 0;
-            var U = ctx.GetCmd<CmdSysUser>();
-            var data = U.Where(U.ColUserAccount == "User1", U.ColIsLocked == "N", U.ColEmailAddr.IsNotNull)
-            .Select(0, 20, out total, U.ColUserAccount, U.ColUserName, U.ColPhoneNo, U.ColEmailAddr);
-
-            ODAContext.CurrentExecutingSql -= SqlExecutingEvent;
-            return data;
-        }
-        private static void SqlExecutingEvent(string Sql, object[] prms)
-        {
-            ///记录将要被执行的SQL语句及其参数
-            string LogSql = Sql + prms.ToString();  
-        }
-
     } 
 }
